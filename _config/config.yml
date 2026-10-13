@@ -1,0 +1,17 @@
+---
+Name: silvershop-order-admin
+# Run LAST so updateCMSFields() can re-group the tabs the feature modules add.
+# Missing fragments (a module that is not installed) are simply ignored.
+After:
+  - '#silvershop-extensions'
+  - '#silvershop-invoicing'
+  - '#silvershop-ledger'
+  - '#silvershop-shipping-labels'
+---
+SilverShop\Model\Order:
+  extensions:
+    - SilverShop\OrderAdmin\Extension\OrderAdminExtension
+
+SilverStripe\Admin\LeftAndMain:
+  extensions:
+    - SilverShop\OrderAdmin\Extension\OrderAdminLeftAndMainExtension

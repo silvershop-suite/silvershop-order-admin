@@ -1,0 +1,90 @@
+/* silvershop/order-admin — summary-header styling, scoped to the Orders CMS section.
+ * Palette taken from silverstripe/admin so the header reads as native CMS chrome.
+ * Units are em (the CMS root font-size differs from a storefront's), and every rule is scoped under
+ * .ssoa-summary so nothing leaks into the rest of the admin. */
+
+.ssoa-summary {
+    --ssoa-ink: #43536d;
+    --ssoa-ink-strong: #1c232e;
+    --ssoa-muted: #566b8d;
+    --ssoa-border: #ced5e1;
+    --ssoa-border-light: #dde3ec;
+    --ssoa-link: #0071c4;
+    --ssoa-success: #3fa142;
+    --ssoa-danger: #d40404;
+
+    border: 1px solid var(--ssoa-border);
+    border-radius: 0.3em;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+    box-shadow: 0 1px 2px rgba(28, 35, 46, 0.06);
+    margin-bottom: 1.25em;
+    color: var(--ssoa-ink);
+    overflow: hidden;
+}
+
+.ssoa-summary a { color: var(--ssoa-link); text-decoration: none; }
+.ssoa-summary a:hover { text-decoration: underline; }
+
+.ssoa-summary__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em 1.5em;
+    align-items: flex-start;
+    padding: 1.1em 1.25em;
+    border-bottom: 1px solid var(--ssoa-border-light);
+}
+
+.ssoa-ref { display: flex; flex-direction: column; gap: 0.15em; }
+.ssoa-ref__no { font-size: 1.7em; font-weight: 800; line-height: 1.1; color: var(--ssoa-ink-strong); letter-spacing: -0.01em; }
+.ssoa-ref__meta { color: var(--ssoa-muted); font-size: 0.95em; display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; }
+.ssoa-dot { color: var(--ssoa-border); }
+
+.ssoa-pills { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; }
+
+.ssoa-customer { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 0.1em; }
+.ssoa-customer__lbl { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ssoa-muted); }
+.ssoa-customer__name { font-weight: 700; color: var(--ssoa-ink-strong); font-size: 1.05em; }
+.ssoa-customer__email { font-size: 0.95em; }
+
+.ssoa-tag {
+    display: inline-block;
+    background: #e3f2fb; color: #1a6fa3; border: 1px solid #bfe0f2;
+    border-radius: 999px; padding: 0.05em 0.55em; font-size: 0.8em; font-weight: 700;
+}
+
+/* ---- pills ---- */
+.ssoa-pill {
+    display: inline-flex; align-items: center; gap: 0.4em;
+    padding: 0.3em 0.7em; border-radius: 999px;
+    font-size: 0.9em; font-weight: 700; line-height: 1;
+    border: 1px solid #ced5e1; background: #eef0f4; color: #43536d; white-space: nowrap;
+}
+.ssoa-pill__lbl { font-size: 0.82em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.75; }
+
+.ssoa-pill--paid { background: #e4f3e4; color: #227a28; border-color: #b7e0b8; }
+.ssoa-pill--complete { background: #e4f3e4; color: #227a28; border-color: #b7e0b8; }
+.ssoa-pill--partial { background: #fdf3e0; color: #9a6a10; border-color: #f2dcae; }
+.ssoa-pill--unpaid { background: #fdeaec; color: #b01b2e; border-color: #f4c3c9; }
+.ssoa-pill--processing { background: #e7eefc; color: #2b57c2; border-color: #c5d6f6; }
+.ssoa-pill--sent { background: #e3f2fb; color: #1a6fa3; border-color: #bfe0f2; }
+.ssoa-pill--cancelled { background: #f1e7e7; color: #8a4b4b; border-color: #dcc4c4; }
+.ssoa-pill--neutral { background: #eef0f4; color: #43536d; border-color: #ced5e1; }
+
+/* ---- money block ---- */
+.ssoa-money { display: flex; flex-wrap: wrap; }
+.ssoa-money__cell {
+    flex: 1 1 0; min-width: 7.5em; padding: 0.8em 1.25em;
+    border-right: 1px solid var(--ssoa-border-light);
+    display: flex; flex-direction: column; gap: 0.2em;
+}
+.ssoa-money__cell:last-child { border-right: 0; }
+.ssoa-money__lbl { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ssoa-muted); }
+.ssoa-money__val { font-size: 1.25em; font-weight: 700; color: var(--ssoa-ink); }
+.ssoa-money__cell--total .ssoa-money__val { color: var(--ssoa-ink-strong); }
+.ssoa-money__cell--paid .ssoa-money__val { color: var(--ssoa-success); }
+.ssoa-money__cell--outstanding .ssoa-money__val { color: var(--ssoa-danger); }
+
+@media (max-width: 48em) {
+    .ssoa-customer { margin-left: 0; text-align: left; }
+    .ssoa-money__cell { flex-basis: 50%; }
+}

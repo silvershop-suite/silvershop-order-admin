@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\OrderAdmin\Tests;
+
+use SilverShop\Model\Order;
+use SilverShop\OrderAdmin\Extension\OrderAdminExtension;
+use SilverStripe\Dev\SapphireTest;
+use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\GridField\GridField;
+use SilverStripe\Forms\LiteralField;
+use SilverStripe\Forms\Tab;
+use SilverStripe\Forms\TabSet;
+
+class OrderAdminExtensionTest extends SapphireTest
+{
+    protected $usesDatabase = true;
+
+    public function testExtensionIsApplied(): void
+    {
+        $this->assertTrue(
+            Order::has_extension(OrderAdminExtension::class),
+            'OrderAdminExtension should be applied to Order.'
+        );
+    }
+
+    public function testSummaryHeaderAddedToMain(): void
+    {
+        $order = $this->makeOrder();
+        $fields = $order->getCMSFields();
+
+        $header = $fields->fieldByName('Root.Main.OrderAdminSummary');
+        $this->assertInstanceOf(LiteralField::class, $header, 'The summary header is added to Root.Main.');
+
+        $html = (string) $header->Field();
+        $this->assertStringContainsString('ssoa-summary', $html);
+        $this->assertStringContainsString((string) $order->Reference, $html, 'Header shows the order reference.');
+        // The money block renders the computed paid/outstanding labels.
+        $this->assertStringContainsString('ssoa-money', $html);
+    }
+
+    public function testHeaderIsNotAddedForUnsavedOrder(): void
+    {
+        $order = Order::create();
+        $fields = $order->getCMSFields();
+
+        $this->assertNull(
+            $fields->fieldByName('Root.Main.OrderAdminSummary'),
+            'No header for an order that is not yet in the database.'
+        );
+    }
+
+    public function testCoreOnlyRegroup(): void
+    {
+        // On a core-only install the only tab to re-group is core's own Modifiers tab, which becomes
+        // the Adjustments tab. There are no document modules, so no Documents tab is created.
+        $order = $this->makeOrder();
+        $fields = $order->getCMSFields();
+
+        $this->assertInstanceOf(Tab::class, $fields->fieldByName('Root.Adjustments'), 'Modifiers regrouped under Adjustments.');
+        $this->assertNull($fields->fieldByName('Root.Modifiers'), 'The flat Modifiers tab is gone.');
+        $this->assertNull($fields->fieldByName('Root.Documents'), 'No Documents tab without the document modules.');
+    }
+
+    public function testRegroupWithFeatureModuleTabs(): void
+    {
+        // Simulate the fully-loaded form (as it would look after invoicing / ledger / shipping-labels /
+        // discounts have run) so the re-group is exercised without those modules being installed.
+        $order = $this->makeOrder();
+
+        $fields = FieldList::create(
+            TabSet::create(
+                'Root',
+                Tab::create('Main', LiteralField::create('Status', 'x')),
+                Tab::create('Invoices', GridField::create('Invoices')),
+                Tab::create('CreditMemos', GridField::create('CreditMemos')),
+                Tab::create('ShippingLabels', GridField::create('ShippingLabels')),
+                Tab::create('PackingSlip', LiteralField::create('PackingSlipPreview', '<iframe></iframe>')),
+                Tab::create('Modifiers', GridField::create('Modifiers')),
+                Tab::create('Discounts', GridField::create('AppliedDiscounts')),
+                Tab::create('Ledger', GridField::create('LedgerEntries'))
+            )
+        );
+
+        $extension = $order->getExtensionInstance(OrderAdminExtension::class);
+        $this->assertInstanceOf(OrderAdminExtension::class, $extension);
+        $extension->setOwner($order);
+        $extension->updateCMSFields($fields);
+
+        // --- Documents: nested tab set with the four document sources moved in. ---
+        $this->assertInstanceOf(TabSet::class, $fields->fieldByName('Root.Documents'));
+        $this->assertNotNull($fields->fieldByName('Root.Documents.Invoices.Invoices'));
+        $this->assertNotNull($fields->fieldByName('Root.Documents.CreditMemos.CreditMemos'));
+        $this->assertNotNull($fields->fieldByName('Root.Documents.ShippingLabels.ShippingLabels'));
+        $this->assertNotNull($fields->fieldByName('Root.Documents.PackingSlip.PackingSlipPreview'));
+        $this->assertNull($fields->fieldByName('Root.Invoices'), 'Old Invoices tab removed.');
+        $this->assertNull($fields->fieldByName('Root.ShippingLabels'), 'Old ShippingLabels tab removed.');
+        $this->assertNull($fields->fieldByName('Root.PackingSlip'), 'Old PackingSlip tab removed.');
+
+        // --- Adjustments: flat tab holding Modifiers + Discounts. ---
+        $this->assertInstanceOf(Tab::class, $fields->fieldByName('Root.Adjustments'));
+        $this->assertNotNull($fields->fieldByName('Root.Adjustments.Modifiers'));
+        $this->assertNotNull($fields->fieldByName('Root.Adjustments.AppliedDiscounts'));
+        $this->assertNull($fields->fieldByName('Root.Modifiers'), 'Old Modifiers tab removed.');
+        $this->assertNull($fields->fieldByName('Root.Discounts'), 'Old Discounts tab removed.');
+
+        // --- Ledger stays its own audit tab. ---
+        $this->assertInstanceOf(Tab::class, $fields->fieldByName('Root.Ledger'));
+
+        // --- Header still inserted. ---
+        $this->assertInstanceOf(LiteralField::class, $fields->fieldByName('Root.Main.OrderAdminSummary'));
+    }
+
+    public function testStatusClassMapping(): void
+    {
+        $order = Order::create();
+
+        $order->Status = 'Processing';
+        $this->assertSame('processing', $order->OrderAdminStatusClass());
+
+        $order->Status = 'AdminCancelled';
+        $this->assertSame('cancelled', $order->OrderAdminStatusClass());
+
+        $order->Status = 'MemberCancelled';
+        $this->assertSame('cancelled', $order->OrderAdminStatusClass());
+
+        $order->Status = 'Cart';
+        $this->assertSame('neutral', $order->OrderAdminStatusClass());
+    }
+
+    public function testDerivedPaymentState(): void
+    {
+        $order = Order::create();
+
+        // Nothing paid on a non-zero order => unpaid.
+        $order->Total = 100;
+        $this->assertSame('unpaid', $order->OrderAdminPaymentState());
+        $this->assertSame('Unpaid', $order->OrderAdminPaymentLabel());
+
+        // A zero-total order has nothing outstanding => paid.
+        $order->Total = 0;
+        $this->assertSame('paid', $order->OrderAdminPaymentState());
+    }
+
+    public function testDerivedFulfilmentState(): void
+    {
+        $order = Order::create();
+        $this->assertSame('unfulfilled', $order->OrderAdminFulfilmentState());
+        $this->assertSame('neutral', $order->OrderAdminFulfilmentClass());
+
+        $order->Printed = '2026-10-12 10:00:00';
+        $this->assertSame('printed', $order->OrderAdminFulfilmentState());
+        $this->assertSame('sent', $order->OrderAdminFulfilmentClass());
+
+        $order->Dispatched = '2026-10-12 11:00:00';
+        $this->assertSame('dispatched', $order->OrderAdminFulfilmentState());
+        $this->assertSame('complete', $order->OrderAdminFulfilmentClass());
+    }
+
+    private function makeOrder(): Order
+    {
+        $order = Order::create();
+        $order->FirstName = 'Famke';
+        $order->Surname = 'de Vries';
+        $order->Email = 'famke.devries@example.nl';
+        $order->Status = 'Processing'; // a placed status, so a Reference is generated on write
+        $order->Total = 253.95;
+        $order->write();
+
+        return $order;
+    }
+}
