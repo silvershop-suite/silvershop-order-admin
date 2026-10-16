@@ -12,7 +12,7 @@
 
         <div class="ssoa-pills">
             <span class="ssoa-pill ssoa-pill--status ssoa-pill--$OrderAdminStatusClass">
-                <span class="ssoa-pill__lbl"><%t SilverShop\OrderAdmin\Extension\OrderAdminExtension.STATUS "Status" %></span> $StatusI18N
+                <span class="ssoa-pill__lbl"><%t SilverShop\OrderAdmin\Extension\OrderAdminExtension.STATUS "Status" %></span> <span class="ssoa-pill__val">$StatusI18N</span>
             </span>
             <span class="ssoa-pill ssoa-pill--$OrderAdminPaymentClass">
                 <span class="ssoa-pill__lbl"><%t SilverShop\OrderAdmin\Extension\OrderAdminExtension.PAYMENT "Payment" %></span> $OrderAdminPaymentLabel

@@ -10,9 +10,9 @@ Requires SilverStripe CMS 6 and PHP 8.3+.
 
 ## Status
 
-**v1 (this release) — the decision-independent base.** It is additive and purely presentational: it adds
-no database fields, mutates no data, and only touches a tab when that tab actually exists, so it is safe on
-any combination of installed modules.
+**v1 (this release) — summary header + grouped cards + status quick-change + editability.** It adds no
+database fields and only touches a tab/field when it exists, so it is safe on any combination of installed
+modules and works on a core-only install.
 
 What v1 does, via one `Extension` on `SilverShop\Model\Order` that runs **after** the feature modules:
 
@@ -22,21 +22,42 @@ What v1 does, via one `Extension` on `SilverShop\Model\Order` that runs **after*
   amount); a **derived fulfilment pill** (Unfulfilled / Printed / Dispatched, from the lifecycle datetimes);
   the customer; and a money block surfacing **Subtotal · Total · Paid · Outstanding · item count** using the
   already-computed `Order::TotalPaid()` / `Order::TotalOutstanding()`.
-- **Re-grouped tabs** — the flat top-level tabs the add-ons push are collapsed into coherent sections:
-  invoicing's *Invoices* / *Credit memos* and shipping-labels' *Shipping labels* / *Packing slip* become one
-  nested **Documents** tab; core's *Modifiers* and discounts' *Discounts* become one **Adjustments** tab. The
-  ledger audit tab is left in place. Each move is guarded and is a no-op when the source tab is absent.
-- **Scoped admin CSS** — injected only within the Orders section of the CMS, styled to match the native
-  SilverStripe admin.
+- **Main restructured into cards** — core's read-only receipt HTML becomes a styled **line-items GridField**
+  (inline-editable quantity on a *Cart* only; read-only on a placed order — a frozen financial record); a
+  compact **payment summary** card; the addresses become editable **`HasOneButtonField`s** (see
+  clone-on-write below); and **Notes** is an always-on, editable field.
+- **Status pill + guided quick-change** — the scaffolded Status dropdown is tinted to the current status and
+  kept in sync with the summary pill, and guided **Mark paid / processing / sent / cancel** actions are added
+  to the action bar (via `lekoala/silverstripe-cms-actions`). They are state-aware (only valid forward
+  transitions are shown), set the relevant fulfilment datetime, and record a **private** status-log note
+  (never emailing the customer). They are gated on the dedicated **`SHOP_MANAGE_ORDERS`** permission,
+  falling back to CMS edit access.
+- **Address clone-on-write** — editing a placed order's shipping/billing address snapshots the shared
+  `Address` record into a new, order-owned copy and re-points only this order, so the member's default
+  address (and any other order referencing the same row) is never mutated. Carts, and addresses only one
+  order references, are edited in place.
+- **Re-grouped tabs** — invoicing's *Invoices* / *Credit memos* and shipping-labels' *Shipping labels* /
+  *Packing slip* become one nested **Documents** tab; core's *Modifiers* and discounts' *Discounts* become
+  one **Adjustments** tab. The ledger audit tab is left in place. Each move is guarded and is a no-op when
+  the source tab is absent.
+- **Scoped admin CSS + JS** — injected only within the Orders section of the CMS (vanilla / jQuery.entwine,
+  no React), styled to match the native SilverStripe admin.
 
-### Not yet implemented (later, decision-dependent slices — see the project plan)
+### Not yet implemented (later slices — see the project plan)
 
-- **v2 — Quick-action bar** (create & print invoice, create label + packing slip, send email, refund, add
-  note), via `lekoala/silverstripe-cms-actions`.
+- **v2 — Module quick-actions** (create & print invoice, create label + packing slip, send email) and
+  **refund**. Refunds will share one per-line refund/return model with `silvershop/withdrawal` and the
+  invoicing credit-memos, so they are designed separately rather than rushed in.
 - **v3 — Activity timeline** (`OrderTimelineProvider` contract + per-module guarded providers) and the
-  private-vs-customer *Add note* box.
+  private-vs-customer *Add note* box. The timeline is synthesized — core `log_status` stays off.
 - **v4 — List view** extra columns (paid / outstanding / derived payment & fulfilment status / item count),
-  preset status segments, and bulk actions.
+  preset status segments, and bulk actions; plus manual/phone order creation (a later `order-create` slice).
+
+## Permissions
+
+The guided status actions require the **`SHOP_MANAGE_ORDERS`** permission (assign it under *Security → Groups
+→ Permissions → Shop*). Members without it fall back to CMS edit access to the Orders admin, so the feature
+works out of the box; administrators always have access.
 
 ## Install
 

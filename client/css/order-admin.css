@@ -88,3 +88,95 @@
     .ssoa-customer { margin-left: 0; text-align: left; }
     .ssoa-money__cell { flex-basis: 50%; }
 }
+
+/* =========================================================================
+ * v1 Main-tab cards + status quick-change. Scoped to the module's own
+ * .ssoa-* elements (the stylesheet is only emitted within the Orders admin).
+ * Palette shared with the summary header above. em units throughout.
+ * ========================================================================= */
+
+/* ---- line-items grid ---- */
+.ssoa-items.ss-gridfield,
+.ssoa-items .grid-field__table {
+    margin-top: 0.3em;
+}
+.ssoa-items table.ss-gridfield-table th { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
+.ssoa-items .col-UnitPrice,
+.ssoa-items .col-Total,
+.ssoa-items .col-Quantity { text-align: right; white-space: nowrap; }
+.ssoa-items .col-Total { font-weight: 700; color: #1c232e; }
+
+/* ---- payment summary card ---- */
+.ssoa-paysummary {
+    border: 1px solid #ced5e1;
+    border-radius: 0.3em;
+    background: #fbfcfe;
+    margin: 0 0 1.25em;
+    overflow: hidden;
+    max-width: 24em;
+}
+.ssoa-paysummary__head {
+    padding: 0.55em 0.9em;
+    font-size: 0.82em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #566b8d;
+    background: #f2f5fa;
+    border-bottom: 1px solid #dde3ec;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+.ssoa-paysummary__head::after {
+    content: "";
+    position: absolute;
+    right: 1em;
+    top: 50%;
+    width: 0.5em;
+    height: 0.5em;
+    border-right: 0.12em solid #8295b2;
+    border-bottom: 0.12em solid #8295b2;
+    transform: translateY(-65%) rotate(45deg);
+    transition: transform 0.15s ease;
+}
+.ssoa-paysummary.is-collapsed .ssoa-paysummary__head::after { transform: translateY(-35%) rotate(-135deg); }
+.ssoa-paysummary.is-collapsed .ssoa-paysummary__row { display: none; }
+.ssoa-paysummary__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.45em 0.9em;
+    border-bottom: 1px solid #eef1f6;
+    font-size: 0.95em;
+}
+.ssoa-paysummary__row:last-child { border-bottom: 0; }
+.ssoa-paysummary__lbl { color: #566b8d; }
+.ssoa-paysummary__val { font-weight: 700; color: #43536d; }
+.ssoa-paysummary__row--total .ssoa-paysummary__val { color: #1c232e; }
+.ssoa-paysummary__row--paid .ssoa-paysummary__val { color: #3fa142; }
+.ssoa-paysummary__row--outstanding .ssoa-paysummary__val { color: #d40404; }
+
+/* ---- addresses: two cards side by side ---- */
+.ssoa-addresses { display: flex; flex-wrap: wrap; gap: 1em; }
+.ssoa-addresses > .ssoa-address { flex: 1 1 18em; min-width: 16em; }
+
+/* ---- admin notes ---- */
+.ssoa-notes textarea { min-height: 4em; }
+
+/* ---- status dropdown: tinted to match the current selection (set by order-admin.js) ---- */
+.ssoa-status-select select,
+select.ssoa-status-select {
+    border-left: 0.35em solid #ced5e1;
+    font-weight: 600;
+}
+.ssoa-status--unpaid select, select.ssoa-status--unpaid { border-left-color: #d40404; }
+.ssoa-status--paid select, select.ssoa-status--paid,
+.ssoa-status--complete select, select.ssoa-status--complete { border-left-color: #3fa142; }
+.ssoa-status--processing select, select.ssoa-status--processing { border-left-color: #2b57c2; }
+.ssoa-status--sent select, select.ssoa-status--sent { border-left-color: #1a6fa3; }
+.ssoa-status--cancelled select, select.ssoa-status--cancelled { border-left-color: #8a4b4b; }
+.ssoa-status--neutral select, select.ssoa-status--neutral { border-left-color: #ced5e1; }
+
+/* ---- guided status actions in the edit-form action bar ---- */
+.btn-toolbar .ssoa-action.ssoa-action--doOrderAdminCancel { color: #b01b2e; }

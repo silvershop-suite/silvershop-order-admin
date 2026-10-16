@@ -1,6 +1,6 @@
 {
     "name": "silvershop/order-admin",
-    "description": "A modern, scannable order-management screen for SilverShop: a summary header (status, paid / outstanding), grouped sections and (later) quick actions and an activity timeline, unifying the invoicing / ledger / shipping-label modules instead of adding more tabs.",
+    "description": "A modern, scannable order-management screen for SilverShop: a summary header (status / payment / fulfilment pills, paid vs outstanding), grouped section cards, a colored status pill with guided quick-change, editable addresses (clone-on-write) and notes, permission-gated by SHOP_MANAGE_ORDERS. Unifies the invoicing / ledger / shipping-label modules instead of adding more tabs.",
     "type": "silverstripe-vendormodule",
     "keywords": ["silverstripe", "silvershop", "ecommerce", "order", "admin", "cms", "fulfilment"],
     "license": "BSD-3-Clause",
@@ -14,7 +14,10 @@
         "php": "^8.3",
         "silverstripe/framework": "^6.0",
         "silverstripe/admin": "^3.0",
-        "silvershop/core": "^6"
+        "silvershop/core": "^6",
+        "lekoala/silverstripe-cms-actions": "^2",
+        "symbiote/silverstripe-gridfieldextensions": "^5",
+        "silvershop/silverstripe-hasonefield": "^5"
     },
     "require-dev": {
         "cambis/silverstan": "^2.1",
@@ -26,7 +29,7 @@
         "silvershop/invoicing": "Adds invoices and credit memos to the unified Documents section and (v2) the create-invoice action.",
         "silvershop/ledger": "Adds the immutable posting ledger as an audit tab and a timeline source.",
         "silvershop/shipping-labels": "Adds shipping labels and the packing slip to the Documents section and (v2) the create-label action.",
-        "lekoala/silverstripe-cms-actions": "Required for the v2 quick-action bar (create invoice / label, refund, send email)."
+        "silvershop/order-notifications": "Adds configurable statuses and templated customer emails that compose with the status quick-change UX."
     },
     "scripts": {
         "test": "vendor/bin/phpunit",
