@@ -94,3 +94,7 @@ composer test    # PHPUnit (SQLite in-memory)
 ## Licence
 
 BSD-3-Clause.
+
+## Credits
+
+Built and maintained by **Remy Vaartjes** (<remy@xd.nl>) — part of the **SilverShop-Suite**.
