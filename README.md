@@ -1,4 +1,4 @@
-# silvershop/order-admin
+# silvershop-suite/order-admin
 
 A modern, scannable **order-management screen** for [SilverShop](https://github.com/silvershop/silvershop-core).
 It turns the dated, tab-sprawled CMS order edit form into one coherent screen — a summary header with the
@@ -46,7 +46,7 @@ What v1 does, via one `Extension` on `SilverShop\Model\Order` that runs **after*
 ### Not yet implemented (later slices — see the project plan)
 
 - **v2 — Module quick-actions** (create & print invoice, create label + packing slip, send email) and
-  **refund**. Refunds will share one per-line refund/return model with `silvershop/withdrawal` and the
+  **refund**. Refunds will share one per-line refund/return model with `silvershop-suite/withdrawal` and the
   invoicing credit-memos, so they are designed separately rather than rushed in.
 - **v3 — Activity timeline** (`OrderTimelineProvider` contract + per-module guarded providers) and the
   private-vs-customer *Add note* box. The timeline is synthesized — core `log_status` stays off.
@@ -62,19 +62,19 @@ works out of the box; administrators always have access.
 ## Install
 
 ```bash
-composer require silvershop/order-admin
+composer require silvershop-suite/order-admin
 ```
 
 The feature modules are optional — install any of these to light up their section of the screen:
 
 ```bash
-composer require silvershop/invoicing silvershop/ledger silvershop/shipping-labels
+composer require silvershop-suite/invoicing silvershop-suite/ledger silvershop-suite/shipping-labels
 ```
 
 ## How it composes
 
-The extension registers to run **after** `silvershop/invoicing`, `silvershop/ledger` and
-`silvershop/shipping-labels` (see `_config/config.yml`), so the tabs it re-groups are already present. It
+The extension registers to run **after** `silvershop-suite/invoicing`, `silvershop-suite/ledger` and
+`silvershop-suite/shipping-labels` (see `_config/config.yml`), so the tabs it re-groups are already present. It
 reads only those modules' existing relations/accessors and never edits them.
 
 ## Overriding the header
