@@ -6,67 +6,62 @@ namespace SilverShop\OrderAdmin\Extension;
 
 use LeKoala\CmsActions\CustomAction;
 use SilverShop\Admin\OrdersAdmin;
-use SilverShop\HasOneField\HasOneButtonField;
+use SilverShop\CmsUi\Forms\GridLayoutField;
+use SilverShop\CmsUi\Forms\PanelField;
 use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
-use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
 use SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider;
-use SilverShop\OrderAdmin\Service\AddressCloneService;
 use SilverShop\Page\AccountPage;
 use SilverShop\Page\CheckoutPage;
 use SilverStripe\Core\Extension;
-use SilverStripe\Forms\CompositeField;
-use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\FieldList;
-use SilverStripe\Forms\FormField;
-use SilverStripe\Forms\GridField\GridField;
-use SilverStripe\Forms\GridField\GridFieldConfig;
-use SilverStripe\Forms\GridField\GridFieldDataColumns;
-use SilverStripe\Forms\GridField\GridFieldDeleteAction;
-use SilverStripe\Forms\GridField\GridFieldDetailForm;
-use SilverStripe\Forms\GridField\GridFieldPaginator;
 use SilverStripe\Forms\LiteralField;
-use SilverStripe\Forms\NumericField;
-use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
-use SilverStripe\Forms\TextareaField;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
-use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
 use Throwable;
 
 /**
- * Restructures the SilverShop order edit form into one scannable order-management screen (the v1 slice,
- * per journal/PLAN-order-admin.md §SLICES and the Q1–Q9 decisions of 2026-10-16):
+ * Rebuilds the SilverShop order edit screen's `Root.Main` into the approved **cms-ui native-blend**
+ * layout (design file `work/order-admin-design/order-main-cmsui-v4.html`, mapped in `MAPPING-cmsui.md`):
+ * one full-width {@link GridLayoutField} (a 2fr/1fr split) of two independent rails of
+ * {@link PanelField} cards — info summary, status stepper, line items, payments, addresses, fulfilment
+ * and activity on the left; customer, pinned notes, order actions and documents on the right — each
+ * card's body a {@link LiteralField} that reproduces the corresponding design section.
  *
- *  - a full-width SUMMARY HEADER at the top of Root.Main (order reference, a colored status pill, derived
- *    payment + fulfilment pills, the customer, and the money block incl. the computed
- *    {@link Order::TotalPaid()} / {@link Order::TotalOutstanding()});
- *  - a RE-GROUP of the feature modules' flat top-level tabs into coherent sections (Documents, Adjustments);
- *  - the Main tab restructured into CARDS: a styled line-items {@link GridField} (editable quantity only on
- *    a Cart, read-only on a placed order — Q2), a payment summary, editable addresses via
- *    {@link HasOneButtonField} with clone-on-write (Q6) and an always-on Notes field; and
- *  - a colored status pill with GUIDED QUICK-CHANGE actions (Mark paid / processing / sent / cancel) added
- *    to the edit-form action bar via lekoala/cms-actions and gated on the dedicated SHOP_MANAGE_ORDERS
- *    permission (Q8), falling back to CMS edit access.
+ * ## Phase 1 — pixel-faithful STATIC scaffold (this build)
  *
- * It adds no $db and mutates data only through the explicit, permission-gated quick-change actions and the
- * normal form save; it touches a tab/field only when it exists, so a core-only install still gets the
- * header, cards and status quick-change while a fully-loaded install also gets the re-group. The extension
- * is registered to run AFTER the feature modules (see _config/config.yml).
+ * The goal of this slice is purely visual: when loaded in the CMS, the Order edit screen's content area
+ * looks like the v4 design, within the stock Silverstripe 6 admin chrome (tabs on top). Panels are
+ * either **functional** (render real order data) or **static** (reproduce the design markup for now):
  *
- * The quick-action bar for modules (invoicing/labels/email/refund), the activity timeline and the list/bulk
- * view are later slices (v2–v4) and are deliberately NOT implemented here.
+ *  - **Summary header** (info card) — FUNCTIONAL: the reused {@link OrderSummaryHeader} template aligned
+ *    to v4, driven by the order's real reference / dates / totals / paid / outstanding and the derived
+ *    status / payment / fulfilment badges (see the token + glyph helpers below).
+ *  - **Payment summary** (inside the Payments card) — FUNCTIONAL: the reused {@link OrderPaymentSummary}
+ *    template aligned to v4, real paid / outstanding figures.
+ *  - **Status stepper, line items, payments table, addresses, fulfilment, activity, customer, pinned
+ *    notes, order actions, documents** — STATIC: the v4 markup, rendered from a per-section template so
+ *    each can later be swapped to its functional form one panel at a time (Phase 2).
+ *
+ * The already-functional building blocks are PRESERVED, not deleted: the guided status quick-change
+ * actions ({@link self::updateCMSActions()} + handlers), the {@link OrderAdminPermissionProvider} gate,
+ * the address clone-on-write service / item-request, and the derived display helpers all stay. The
+ * feature modules' flat tabs are still re-grouped into Documents / Adjustments ({@link regroupSections()}).
+ *
+ * It adds no $db and touches a tab/field only when it exists, so it is safe on any combination of
+ * installed modules and works on a core-only install. The extension runs AFTER the feature modules
+ * (see `_config/config.yml`).
  *
  * @extends Extension<Order>
  */
 class OrderAdminExtension extends Extension
 {
     /**
-     * Status => pill css modifier. Drives the colored status pill in the summary header.
+     * Status => pill css modifier. Drives the (legacy) status tint; retained for the display helpers.
      *
      * @var array<string, string>
      */
@@ -82,6 +77,40 @@ class OrderAdminExtension extends Extension
     ];
 
     /**
+     * Raw order status => cms-ui ss-badge semantic token (success | warning | danger | info | neutral),
+     * for the summary-header status badge. Matches the MAPPING-cmsui.md §1 status→token table.
+     *
+     * @var array<string, string>
+     */
+    private const STATUS_TOKENS = [
+        'Cart' => 'neutral',
+        'Unpaid' => 'warning',
+        'Paid' => 'success',
+        'Processing' => 'info',
+        'Sent' => 'success',
+        'Complete' => 'neutral',
+        'AdminCancelled' => 'danger',
+        'MemberCancelled' => 'danger',
+    ];
+
+    /**
+     * Raw order status => Lucide glyph name (cms-ui `ss-icon-{name}`), the leading state glyph on the
+     * summary status badge. Matches the MAPPING-cmsui.md §1 badge-glyph table.
+     *
+     * @var array<string, string>
+     */
+    private const STATUS_GLYPHS = [
+        'Cart' => 'shopping-cart',
+        'Unpaid' => 'clock',
+        'Paid' => 'circle-check',
+        'Processing' => 'cog',
+        'Sent' => 'truck',
+        'Complete' => 'check',
+        'AdminCancelled' => 'ban',
+        'MemberCancelled' => 'ban',
+    ];
+
+    /**
      * Small tolerance so floating-point money comparisons don't misreport a fully-paid order as partial.
      */
     private const MONEY_EPSILON = 0.005;
@@ -90,25 +119,26 @@ class OrderAdminExtension extends Extension
     {
         $order = $this->getOwner();
 
-        // The header surfaces persisted, computed values (reference, totals, paid/outstanding), so it is
-        // only meaningful once the order exists in the database.
+        // The screen surfaces persisted, computed values, so it is only meaningful once the order exists.
         if (!$order->isInDB()) {
             return;
         }
 
-        $this->addSummaryHeader($fields);
+        // Re-group the feature modules' flat top-level tabs into coherent sections (tabs stay on top).
         $this->regroupSections($fields);
-        $this->enhanceStatusField($fields);
-        $this->buildItemsCard($fields);
-        $this->buildPaymentSummary($fields);
-        $this->buildAddressesCard($fields);
-        $this->buildNotesCard($fields);
+
+        // Rebuild Root.Main as the v4 cms-ui scaffold.
+        $this->buildMainScaffold($fields);
     }
 
     /**
      * Add the guided status quick-change actions to the order edit-form action bar (lekoala/cms-actions).
      * They are state-aware (only the sensible forward transitions for the current status are shown) and
      * gated on {@link self::canManageOrders()}, so they vanish entirely for a member without the permission.
+     *
+     * Phase 1 note: these remain in the stock action (south) bar — the guided status transition that the v4
+     * design draws as the PRIMARY row of the "Order actions" panel (that panel is static this phase) is
+     * wired into the panel in Phase 2; until then the action bar is the live path.
      */
     public function updateCMSActions(FieldList $actions): void
     {
@@ -265,177 +295,118 @@ class OrderAdminExtension extends Extension
     }
 
     /* =====================================================================
-     * Main-tab cards.
+     * Root.Main — the v4 cms-ui scaffold.
      * ===================================================================== */
 
     /**
-     * Insert the summary header as a read-only LiteralField at the very top of Root.Main.
+     * Replace core's scaffolded Root.Main fields with the v4 cms-ui layout.
      */
-    private function addSummaryHeader(FieldList $fields): void
-    {
-        if (!$fields->fieldByName('Root.Main')) {
-            return;
-        }
-        // Idempotent: never add the header twice.
-        if ($fields->fieldByName('Root.Main.OrderAdminSummary')) {
-            return;
-        }
-
-        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\Includes\\OrderSummaryHeader');
-
-        // Place it before the Status dropdown when present, otherwise it is appended to Main.
-        $fields->addFieldToTab('Root.Main', LiteralField::create('OrderAdminSummary', $html), 'Status');
-    }
-
-    /**
-     * Flag the scaffolded Status dropdown so the admin JS can colour it and keep the header pill in sync.
-     */
-    private function enhanceStatusField(FieldList $fields): void
-    {
-        $status = $fields->dataFieldByName('Status');
-        if ($status instanceof DropdownField) {
-            $status->addExtraClass('ssoa-status-select');
-            $status->setAttribute('data-ssoa-status', (string) $this->getOwner()->Status);
-        }
-    }
-
-    /**
-     * Replace core's read-only receipt HTML ("Content" LiteralField) with a styled line-items grid:
-     * editable quantity on a Cart (Q2), read-only on a placed order (a frozen financial record). The field
-     * keeps the name "Content" so core's post-hook relocation of the Payments grid still finds its anchor.
-     */
-    private function buildItemsCard(FieldList $fields): void
-    {
-        if (!$fields->fieldByName('Root.Main.Content')) {
-            return;
-        }
-
-        $order = $this->getOwner();
-        $title = $this->label('LINE_ITEMS', 'Line items');
-
-        if ($order->IsCart()) {
-            $config = GridFieldConfig::create()
-                ->addComponent($columns = GridFieldEditableColumns::create())
-                ->addComponent(GridFieldDeleteAction::create())
-                ->addComponent(GridFieldPaginator::create(50));
-            $columns->setDisplayFields([
-                'TableTitle' => ['title' => $this->label('COL_PRODUCT', 'Product'), 'field' => ReadonlyField::class],
-                'UnitPrice' => ['title' => $this->label('COL_UNIT_PRICE', 'Unit price'), 'field' => ReadonlyField::class],
-                'Quantity' => ['title' => $this->label('COL_QTY', 'Qty'), 'field' => NumericField::class],
-            ]);
-        } else {
-            $config = GridFieldConfig::create()
-                ->addComponent($columns = GridFieldDataColumns::create())
-                ->addComponent(GridFieldPaginator::create(50));
-            $columns->setDisplayFields([
-                'TableTitle' => $this->label('COL_PRODUCT', 'Product'),
-                'UnitPrice' => $this->label('COL_UNIT_PRICE', 'Unit price'),
-                'Quantity' => $this->label('COL_QTY', 'Qty'),
-                'Total' => $this->label('COL_TOTAL', 'Total'),
-            ]);
-            $columns->setFieldCasting([
-                'UnitPrice' => 'Currency->Nice',
-                'Total' => 'Currency->Nice',
-            ]);
-        }
-
-        $grid = GridField::create('Content', $title, $order->Items(), $config);
-        $grid->addExtraClass('ssoa-items');
-        $this->replaceInMain($fields, 'Content', $grid);
-    }
-
-    /**
-     * A compact payment-summary card (subtotal / total / paid / outstanding) rendered from an overridable
-     * template, placed next to the Payments grid.
-     */
-    private function buildPaymentSummary(FieldList $fields): void
-    {
-        if (!$fields->fieldByName('Root.Main') || !$fields->fieldByName('Root.Main.Content')) {
-            return;
-        }
-        if ($fields->fieldByName('Root.Main.OrderAdminPaymentSummary')) {
-            return;
-        }
-
-        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\Includes\\OrderPaymentSummary');
-        $fields->insertAfter('Content', LiteralField::create('OrderAdminPaymentSummary', $html));
-    }
-
-    /**
-     * Replace core's read-only address render ("Addresses" LiteralField) with editable shipping + billing
-     * {@link HasOneButtonField}s whose detail form routes saves through {@link OrderAddressItemRequest} for
-     * clone-on-write (Q6), so editing a placed order's address never mutates the shared / member-default
-     * record.
-     */
-    private function buildAddressesCard(FieldList $fields): void
-    {
-        if (!$fields->fieldByName('Root.Main.Addresses')) {
-            return;
-        }
-
-        $composite = CompositeField::create(
-            $this->addressField('ShippingAddress', $this->label('SHIPPING_ADDRESS', 'Shipping address')),
-            $this->addressField('BillingAddress', $this->label('BILLING_ADDRESS', 'Billing address'))
-        );
-        $composite->setName('Addresses');
-        $composite->addExtraClass('ssoa-addresses');
-
-        $this->replaceInMain($fields, 'Addresses', $composite);
-    }
-
-    private function addressField(string $relation, string $title): HasOneButtonField
-    {
-        $field = HasOneButtonField::create($this->getOwner(), $relation, $relation, $title);
-        $detailForm = $field->getConfig()->getComponentByType(GridFieldDetailForm::class);
-        if ($detailForm instanceof GridFieldDetailForm) {
-            $detailForm->setItemRequestClass(OrderAddressItemRequest::class);
-        }
-        $field->addExtraClass('ssoa-address ssoa-address--' . strtolower($relation));
-
-        return $field;
-    }
-
-    /**
-     * Surface Notes as an always-on, editable field (core only renders it, read-only, when already set).
-     * Notes is an existing Order $db field, so no field is added to the model.
-     */
-    private function buildNotesCard(FieldList $fields): void
-    {
-        if (!$fields->fieldByName('Root.Main')) {
-            return;
-        }
-
-        $notes = TextareaField::create('Notes', $this->label('NOTES', 'Admin notes'));
-        $notes->setRows(3);
-        $notes->addExtraClass('ssoa-notes');
-
-        // core only renders Notes (read-only) when already set; replace it if present, else add it.
-        if (!$this->replaceInMain($fields, 'Notes', $notes)) {
-            $fields->addFieldToTab('Root.Main', $notes);
-        }
-    }
-
-    /**
-     * Replace a field inside Root.Main by name, preserving its position.
-     *
-     * {@link FieldList::replaceField()} does not forward its $dataFieldOnly flag when it recurses into a tab,
-     * so a `false` there never reaches a nested LiteralField (which has no data) — the core Content /
-     * Addresses renders would silently fail to be replaced. Operating on the Main tab's own child list, where
-     * the target is a direct child, sidesteps that.
-     */
-    private function replaceInMain(FieldList $fields, string $name, FormField $replacement): bool
+    private function buildMainScaffold(FieldList $fields): void
     {
         $main = $fields->fieldByName('Root.Main');
         if (!$main instanceof Tab) {
-            return false;
+            return;
+        }
+        // Idempotent: never build the scaffold twice.
+        if ($main->fieldByName('OrderAdminMain')) {
+            return;
         }
 
-        $children = $main->getChildren();
-        if (!$children->fieldByName($name)) {
-            return false;
+        // Core relocates the omnipay Payments grid AFTER updateCMSFields via insertAfter('Content', …).
+        // This scaffold removes core's 'Content' field, which would strand that grid at the form root
+        // (FieldList::insertAfter appends when its anchor is missing). The extension runs after the
+        // Payable extension (config After: #silvershop-extensions), so the grid + its tab exist now;
+        // drop them so the relocation is a clean no-op. The real Payments grid returns in Phase 2.
+        $fields->removeByName('Payments');
+
+        // Clear core's scaffolded Main fields (Status / Customer / Addresses / Content / Notes).
+        foreach ($main->getChildren()->toArray() as $child) {
+            $main->removeByName($child->getName());
         }
 
-        return $children->replaceField($name, $replacement, false);
+        $main->push($this->buildMainGrid());
+    }
+
+    /**
+     * The whole screen: one full-width 2fr/1fr GridLayoutField of two independent rails.
+     */
+    private function buildMainGrid(): GridLayoutField
+    {
+        $left = GridLayoutField::create('OrderAdminLeft', [
+            // FUNCTIONAL: real reference / dates / totals / paid / outstanding + derived status badges.
+            $this->panel('OrderAdminSummary', 'OrderSummaryHeader'),
+            // STATIC (Phase 1): the v4 design markup; swapped to its functional form in Phase 2.
+            $this->panel('OrderAdminStepper', 'OrderStatusStepper'),
+            $this->panel('OrderAdminLineItems', 'OrderLineItems'),
+            $this->panel('OrderAdminPayments', 'OrderPayments'),
+            $this->buildAddressRow(),
+            $this->panel('OrderAdminFulfilment', 'OrderFulfilment'),
+            $this->panel('OrderAdminActivity', 'OrderActivity'),
+        ])->setSeparator(false)->setColumns([
+            'OrderAdminSummary' => ['xs' => 12],
+            'OrderAdminStepper' => ['xs' => 12],
+            'OrderAdminLineItems' => ['xs' => 12],
+            'OrderAdminPayments' => ['xs' => 12],
+            'OrderAdminAddresses' => ['xs' => 12],
+            'OrderAdminFulfilment' => ['xs' => 12],
+            'OrderAdminActivity' => ['xs' => 12],
+        ]);
+
+        $right = GridLayoutField::create('OrderAdminRight', [
+            // STATIC (Phase 1).
+            $this->panel('OrderAdminCustomer', 'OrderCustomer'),
+            $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky'),
+            $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note'),
+            $this->panel('OrderAdminActions', 'OrderActions'),
+            $this->panel('OrderAdminDocuments', 'OrderDocuments'),
+        ])->setSeparator(false)->setColumns([
+            'OrderAdminCustomer' => ['xs' => 12],
+            'OrderAdminCheckoutNote' => ['xs' => 12],
+            'OrderAdminPinnedNote' => ['xs' => 12],
+            'OrderAdminActions' => ['xs' => 12],
+            'OrderAdminDocuments' => ['xs' => 12],
+        ]);
+
+        // 2fr/1fr via the 12-col model (col-8 / col-4, exactly as the v4 mockup renders it: both are a
+        // repeat(12,1fr) grid with the module gutter). `.order-admin` scopes the ported design CSS.
+        return GridLayoutField::create('OrderAdminMain', [$left, $right])
+            ->enableFullWidth()
+            ->setSeparator(false)
+            ->addExtraClass('order-admin')
+            ->setColumns(['OrderAdminLeft' => ['xs' => 8], 'OrderAdminRight' => ['xs' => 4]]);
+    }
+
+    /**
+     * The side-by-side Shipping | Billing address row (nested 2-col grid, equal height), above Fulfilment.
+     */
+    private function buildAddressRow(): GridLayoutField
+    {
+        return GridLayoutField::create('OrderAdminAddresses', [
+            $this->panel('OrderAdminShippingAddress', 'OrderShippingAddress'),
+            $this->panel('OrderAdminBillingAddress', 'OrderBillingAddress'),
+        ])->setSeparator(false)->setEqualHeight()->setColumns([
+            'OrderAdminShippingAddress' => ['xs' => 6],
+            'OrderAdminBillingAddress' => ['xs' => 6],
+        ]);
+    }
+
+    /**
+     * Build one section card: a cms-ui {@link PanelField} (the `.ss-panel` card shell) whose flush body is
+     * a {@link LiteralField} rendering the section template (its own `.ss-panel__head` + body markup, so a
+     * panel can later be swapped to its functional form independently). An optional extra class carries the
+     * pinned-note callout variants.
+     */
+    private function panel(string $name, string $template, string $extraClass = ''): PanelField
+    {
+        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\Includes\\' . $template);
+
+        // Distinct child name — PanelField already names its body composite "{name}Body".
+        $panel = PanelField::create($name, [LiteralField::create($name . 'Content', $html)])->setFlush();
+        if ($extraClass !== '') {
+            $panel->addExtraClass($extraClass);
+        }
+
+        return $panel;
     }
 
     /**
@@ -528,6 +499,22 @@ class OrderAdminExtension extends Extension
     }
 
     /**
+     * cms-ui ss-badge token for the current order status (summary status badge).
+     */
+    public function OrderAdminStatusToken(): string
+    {
+        return self::STATUS_TOKENS[(string) $this->getOwner()->Status] ?? 'neutral';
+    }
+
+    /**
+     * Lucide glyph name for the current order status (leading glyph on the summary status badge).
+     */
+    public function OrderAdminStatusGlyph(): string
+    {
+        return self::STATUS_GLYPHS[(string) $this->getOwner()->Status] ?? 'shopping-cart';
+    }
+
+    /**
      * Derived payment state key: "unpaid" | "partial" | "paid". Refund handling is a later slice (coupled
      * to the refund decision), so this v1 derivation is purely money-based.
      */
@@ -568,6 +555,49 @@ class OrderAdminExtension extends Extension
     }
 
     /**
+     * Captured-paid as a 0–100 integer percentage of the order total, for the payment-summary progress
+     * bar. A zero-total order reads as fully paid.
+     */
+    public function OrderAdminPaidPercent(): int
+    {
+        $order = $this->getOwner();
+
+        $total = (float) $order->Total();
+        if ($total <= self::MONEY_EPSILON) {
+            return 100;
+        }
+
+        $paid = $total - (float) $order->TotalOutstanding(false);
+        $percent = (int) round(($paid / $total) * 100);
+
+        return max(0, min(100, $percent));
+    }
+
+    /**
+     * cms-ui ss-badge token for the derived payment state (summary payment badge).
+     */
+    public function OrderAdminPaymentToken(): string
+    {
+        return match ($this->OrderAdminPaymentState()) {
+            'paid' => 'success',
+            'partial' => 'warning',
+            default => 'danger',
+        };
+    }
+
+    /**
+     * Lucide glyph name for the derived payment state (leading glyph on the summary payment badge).
+     */
+    public function OrderAdminPaymentGlyph(): string
+    {
+        return match ($this->OrderAdminPaymentState()) {
+            'paid' => 'credit-card',
+            'partial' => 'clock',
+            default => 'triangle-alert',
+        };
+    }
+
+    /**
      * Derived fulfilment state key from the lifecycle datetimes: "dispatched" | "printed" | "unfulfilled".
      */
     public function OrderAdminFulfilmentState(): string
@@ -599,6 +629,30 @@ class OrderAdminExtension extends Extension
             'dispatched' => 'complete',
             'printed' => 'sent',
             default => 'neutral',
+        };
+    }
+
+    /**
+     * cms-ui ss-badge token for the derived fulfilment state (summary fulfilment badge).
+     */
+    public function OrderAdminFulfilmentToken(): string
+    {
+        return match ($this->OrderAdminFulfilmentState()) {
+            'dispatched' => 'success',
+            'printed' => 'info',
+            default => 'neutral',
+        };
+    }
+
+    /**
+     * Lucide glyph name for the derived fulfilment state (leading glyph on the summary fulfilment badge).
+     */
+    public function OrderAdminFulfilmentGlyph(): string
+    {
+        return match ($this->OrderAdminFulfilmentState()) {
+            'dispatched' => 'truck',
+            'printed' => 'printer',
+            default => 'package',
         };
     }
 

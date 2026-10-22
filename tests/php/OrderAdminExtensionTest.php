@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace SilverShop\OrderAdmin\Tests;
 
+use SilverShop\CmsUi\Forms\GridLayoutField;
 use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
 use SilverShop\OrderAdmin\Extension\OrderAdminExtension;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridField;
-use SilverStripe\Forms\GridField\GridFieldDataColumns;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\Omnipay\Model\Payment;
 use SilverStripe\Security\Member;
-use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
 
 class OrderAdminExtensionTest extends SapphireTest
 {
@@ -30,30 +29,45 @@ class OrderAdminExtensionTest extends SapphireTest
         );
     }
 
-    public function testSummaryHeaderAddedToMain(): void
+    public function testMainScaffoldBuilt(): void
     {
+        // Root.Main is rebuilt as a single cms-ui GridLayoutField (the v4 scaffold); core's raw scaffolded
+        // fields (Status dropdown, Content receipt, Addresses) are cleared out.
         $order = $this->makeOrder();
         $fields = $order->getCMSFields();
 
-        $header = $fields->fieldByName('Root.Main.OrderAdminSummary');
-        $this->assertInstanceOf(LiteralField::class, $header, 'The summary header is added to Root.Main.');
-
-        $html = (string) $header->Field();
-        $this->assertStringContainsString('ssoa-summary', $html);
-        $this->assertStringContainsString((string) $order->Reference, $html, 'Header shows the order reference.');
-        // The money block renders the computed paid/outstanding cells.
-        $this->assertStringContainsString('ssoa-money__cell--paid', $html);
-        $this->assertStringContainsString('ssoa-money__cell--outstanding', $html);
+        $this->assertInstanceOf(
+            GridLayoutField::class,
+            $fields->fieldByName('Root.Main.OrderAdminMain'),
+            'Root.Main is rebuilt as the cms-ui GridLayoutField scaffold.'
+        );
+        $this->assertNull($fields->fieldByName('Root.Main.Content'), 'Core\'s read-only Content receipt is replaced.');
+        $this->assertNull($fields->fieldByName('Root.Main.Addresses'), 'Core\'s Addresses render is replaced.');
+        $this->assertNull($fields->dataFieldByName('Status'), 'Core\'s raw Status dropdown is removed from the edit form.');
     }
 
-    public function testHeaderIsNotAddedForUnsavedOrder(): void
+    public function testSummaryHeaderRendersOrderData(): void
+    {
+        // The summary / info card is the one FUNCTIONAL panel in the scaffold: it renders the order's real
+        // reference, the derived status/payment/fulfilment badges and the paid/outstanding totals strip.
+        $order = $this->makeOrder();
+        $html = (string) $order->renderWith('SilverShop\\OrderAdmin\\Includes\\OrderSummaryHeader');
+
+        $this->assertStringContainsString((string) $order->Reference, $html, 'Header shows the order reference.');
+        $this->assertStringContainsString('oa-money__cell--paid', $html);
+        $this->assertStringContainsString('oa-money__cell--settled', $html);
+        // cms-ui badge + a derived token (a Processing order maps to the info token).
+        $this->assertStringContainsString('ss-badge--info', $html);
+    }
+
+    public function testScaffoldNotBuiltForUnsavedOrder(): void
     {
         $order = Order::create();
         $fields = $order->getCMSFields();
 
         $this->assertNull(
-            $fields->fieldByName('Root.Main.OrderAdminSummary'),
-            'No header for an order that is not yet in the database.'
+            $fields->fieldByName('Root.Main.OrderAdminMain'),
+            'No scaffold for an order that is not yet in the database.'
         );
     }
 
@@ -114,8 +128,9 @@ class OrderAdminExtensionTest extends SapphireTest
         // --- Ledger stays its own audit tab. ---
         $this->assertInstanceOf(Tab::class, $fields->fieldByName('Root.Ledger'));
 
-        // --- Header still inserted. ---
-        $this->assertInstanceOf(LiteralField::class, $fields->fieldByName('Root.Main.OrderAdminSummary'));
+        // --- The Main scaffold is built in place of core's raw fields. ---
+        $this->assertInstanceOf(GridLayoutField::class, $fields->fieldByName('Root.Main.OrderAdminMain'));
+        $this->assertNull($fields->fieldByName('Root.Main.Status'), 'Core\'s raw Main fields are cleared.');
     }
 
     public function testStatusClassMapping(): void
@@ -135,6 +150,24 @@ class OrderAdminExtensionTest extends SapphireTest
         $this->assertSame('neutral', $order->OrderAdminStatusClass());
     }
 
+    public function testStatusBadgeTokenAndGlyph(): void
+    {
+        // The summary status badge maps the raw status to a cms-ui ss-badge token + a Lucide glyph.
+        $order = Order::create();
+
+        $order->Status = 'Processing';
+        $this->assertSame('info', $order->OrderAdminStatusToken());
+        $this->assertSame('cog', $order->OrderAdminStatusGlyph());
+
+        $order->Status = 'AdminCancelled';
+        $this->assertSame('danger', $order->OrderAdminStatusToken());
+        $this->assertSame('ban', $order->OrderAdminStatusGlyph());
+
+        $order->Status = 'Sent';
+        $this->assertSame('success', $order->OrderAdminStatusToken());
+        $this->assertSame('truck', $order->OrderAdminStatusGlyph());
+    }
+
     public function testDerivedPaymentState(): void
     {
         $order = Order::create();
@@ -143,10 +176,13 @@ class OrderAdminExtensionTest extends SapphireTest
         $order->Total = 100;
         $this->assertSame('unpaid', $order->OrderAdminPaymentState());
         $this->assertSame('Unpaid', $order->OrderAdminPaymentLabel());
+        $this->assertSame('danger', $order->OrderAdminPaymentToken());
+        $this->assertSame(0, $order->OrderAdminPaidPercent());
 
         // A zero-total order has nothing outstanding => paid.
         $order->Total = 0;
         $this->assertSame('paid', $order->OrderAdminPaymentState());
+        $this->assertSame(100, $order->OrderAdminPaidPercent());
     }
 
     public function testDerivedPaymentStatePartial(): void
@@ -163,6 +199,8 @@ class OrderAdminExtensionTest extends SapphireTest
 
         $this->assertSame('partial', $order->OrderAdminPaymentState());
         $this->assertSame('Partially paid', $order->OrderAdminPaymentLabel());
+        $this->assertSame('warning', $order->OrderAdminPaymentToken());
+        $this->assertSame(40, $order->OrderAdminPaidPercent());
     }
 
     public function testDerivedFulfilmentState(): void
@@ -170,51 +208,18 @@ class OrderAdminExtensionTest extends SapphireTest
         $order = Order::create();
         $this->assertSame('unfulfilled', $order->OrderAdminFulfilmentState());
         $this->assertSame('neutral', $order->OrderAdminFulfilmentClass());
+        $this->assertSame('neutral', $order->OrderAdminFulfilmentToken());
+        $this->assertSame('package', $order->OrderAdminFulfilmentGlyph());
 
         $order->Printed = '2026-10-12 10:00:00';
         $this->assertSame('printed', $order->OrderAdminFulfilmentState());
         $this->assertSame('sent', $order->OrderAdminFulfilmentClass());
+        $this->assertSame('info', $order->OrderAdminFulfilmentToken());
 
         $order->Dispatched = '2026-10-12 11:00:00';
         $this->assertSame('dispatched', $order->OrderAdminFulfilmentState());
         $this->assertSame('complete', $order->OrderAdminFulfilmentClass());
-    }
-
-    public function testPlacedOrderLineItemsAreReadOnly(): void
-    {
-        // A placed order's items grid is a frozen financial record: read-only data columns, no inline edit.
-        $order = $this->makeOrder();
-        $fields = $order->getCMSFields();
-
-        $grid = $fields->fieldByName('Root.Main.Content');
-        $this->assertInstanceOf(GridField::class, $grid, 'Content is a styled GridField, not the raw receipt HTML.');
-        $this->assertNull(
-            $grid->getConfig()->getComponentByType(GridFieldEditableColumns::class),
-            'A placed order\'s line items are not inline-editable.'
-        );
-        $this->assertNotNull($grid->getConfig()->getComponentByType(GridFieldDataColumns::class));
-    }
-
-    public function testCartOrderQuantityIsEditable(): void
-    {
-        // Only a Cart order's quantities may be edited inline.
-        $order = Order::create();
-        $order->Status = 'Cart';
-        $order->write();
-
-        $grid = $order->getCMSFields()->fieldByName('Root.Main.Content');
-        $this->assertInstanceOf(GridField::class, $grid);
-        $this->assertNotNull(
-            $grid->getConfig()->getComponentByType(GridFieldEditableColumns::class),
-            'A cart order\'s quantities are inline-editable.'
-        );
-    }
-
-    public function testNotesFieldIsAlwaysEditable(): void
-    {
-        $order = $this->makeOrder();
-        $notes = $order->getCMSFields()->dataFieldByName('Notes');
-        $this->assertNotNull($notes, 'Notes is an always-on editable field, even when empty.');
+        $this->assertSame('success', $order->OrderAdminFulfilmentToken());
     }
 
     public function testCanManageOrdersPermissionGate(): void

@@ -1,182 +1,247 @@
-/* silvershop/order-admin — summary-header styling, scoped to the Orders CMS section.
- * Palette taken from silverstripe/admin so the header reads as native CMS chrome.
- * Units are em (the CMS root font-size differs from a storefront's), and every rule is scoped under
- * .ssoa-summary so nothing leaks into the rest of the admin. */
+/* silvershop/order-admin — the Order edit screen (Root.Main), cms-ui native-blend, v4 design.
+ *
+ * Ported from the approved design `work/order-admin-design/order-main-cmsui-v4.html`. Every rule is scoped
+ * under the `.order-admin` wrapper (the outer GridLayoutField) so nothing leaks into the rest of the admin,
+ * and it builds ON TOP of silvershop/cms-ui — reusing its `.ss-panel*` card chrome, `.ss-badge*` pills,
+ * `.ss-grid` columns, the Lucide `.ss-icon-*` webfont and the `--ss-*` / `--bs-*` tokens — adding only the
+ * module's own `.oa-*` components and the few v4 refinements cms-ui does not yet ship.
+ *
+ * Units are `em` (the admin's startup theme sets the root font-size to 62.5% / 10px, which makes `rem`
+ * render tiny inside a module stylesheet). Icons are the cms-ui webfont: v4's inline SVGs become
+ * `<i class="ss-icon ss-icon-{name}">`, so v4's SVG width/height sizing is ported here as font-size.
+ */
 
-.ssoa-summary {
-    --ssoa-ink: #43536d;
-    --ssoa-ink-strong: #1c232e;
-    --ssoa-muted: #566b8d;
-    --ssoa-border: #ced5e1;
-    --ssoa-border-light: #dde3ec;
-    --ssoa-link: #0071c4;
-    --ssoa-success: #3fa142;
-    --ssoa-danger: #d40404;
-
-    border: 1px solid var(--ssoa-border);
-    border-radius: 0.3em;
-    background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
-    box-shadow: 0 1px 2px rgba(28, 35, 46, 0.06);
-    margin-bottom: 1.25em;
-    color: var(--ssoa-ink);
-    overflow: hidden;
+/* ------------------------------------------------------------------ *
+ * Tokens v4 uses beyond cms-ui's set (cms-ui already defines --ss-gutter / --ss-panel-* / --ss-badge-*).
+ * ------------------------------------------------------------------ */
+.order-admin {
+    --ss-muted: #566b8d;
+    --ss-ink-strong: #2f3b4d;
+    --ss-divider: #e5e9ef;
 }
 
-.ssoa-summary a { color: var(--ssoa-link); text-decoration: none; }
-.ssoa-summary a:hover { text-decoration: underline; }
+/* ------------------------------------------------------------------ *
+ * Lucide webfont sizing. cms-ui's ss-icons.css gives every `.ss-icon-{name}` its glyph + font-family; the
+ * shared `.ss-icon` class is the sizing hook (v4's base SVG was 1.15em). Context rules below mirror v4's,
+ * converting each SVG width/height to a font-size.
+ * ------------------------------------------------------------------ */
+.order-admin .ss-icon { font-size: 1.15em; line-height: 1; vertical-align: -.2em; flex: none; display: inline-block; }
+.order-admin .btn .ss-icon { font-size: 1.231em; }
 
-.ssoa-summary__top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1em 1.5em;
-    align-items: flex-start;
-    padding: 1.1em 1.25em;
-    border-bottom: 1px solid var(--ssoa-border-light);
-}
+/* ------------------------------------------------------------------ *
+ * Panel head / foot — v4 refinements over cms-ui's plain `.ss-panel__*` rules (which already style the bar):
+ * a fixed-height head (so an action never makes the bar taller), a count line-height, wrapping actions, an
+ * icon slot, and the foot bar (used by Activity). The card shell + head bar colours come from cms-ui.
+ * ------------------------------------------------------------------ */
+.order-admin .ss-panel__head { min-height: 3em; padding: .25em 1.15em; }
+.order-admin .ss-panel__icon { align-self: center; color: var(--ss-muted); }
+.order-admin .ss-panel__count { line-height: 1.3; }
+.order-admin .ss-panel__actions { flex-wrap: wrap; justify-content: flex-end; }
+.order-admin .ss-panel__foot { padding: .9em 1.15em; background: var(--ss-panel-head-bg); border-top: 1px solid var(--ss-panel-border); }
 
-.ssoa-ref { display: flex; flex-direction: column; gap: 0.15em; }
-.ssoa-ref__no { font-size: 1.7em; font-weight: 800; line-height: 1.1; color: var(--ssoa-ink-strong); letter-spacing: -0.01em; }
-.ssoa-ref__meta { color: var(--ssoa-muted); font-size: 0.95em; display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; }
-.ssoa-dot { color: var(--ssoa-border); }
+/* Section body padding. The cards are rendered flush (cms-ui composite body = 0), so the section template's
+   own body div owns the padding — padded by default, dropped for a flush body (tables / rows). */
+.order-admin .ss-panel__body { padding: var(--ss-panel-body-pad); }
+.order-admin .ss-panel__body--flush { padding: 0; overflow-x: auto; }
 
-.ssoa-pills { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; }
+.order-admin a { color: var(--bs-link-color, #0071c4); text-decoration: none; }
+.order-admin a:hover { text-decoration: underline; }
+.order-admin .oa-muted { color: var(--ss-muted); }
+.order-admin .oa-eyebrow { font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); line-height: 1.4; }
 
-.ssoa-customer { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 0.1em; }
-.ssoa-customer__lbl { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ssoa-muted); }
-.ssoa-customer__name { font-weight: 700; color: var(--ssoa-ink-strong); font-size: 1.05em; }
-.ssoa-customer__email { font-size: 0.95em; }
+/* ------------------------------------------------------------------ *
+ * Info / summary card — a padded identity block + the full-width totals strip.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-summary__id { padding: 1.15em 1.15em 1.05em; min-width: 0; }
+.order-admin .oa-ref { font-size: 1.62em; font-weight: 600; line-height: 1.15; color: var(--ss-ink-strong); letter-spacing: -.01em; display: flex; align-items: center; gap: .4em; }
+.order-admin .oa-ref .ss-icon { font-size: .85em; color: var(--ss-muted); }
+.order-admin .oa-meta { display: flex; flex-wrap: wrap; gap: .3em .9em; align-items: baseline; color: var(--ss-muted); font-size: .923em; margin-top: .3em; }
+.order-admin .oa-meta .ss-icon { margin-right: .3em; align-self: center; }
+.order-admin .oa-badges { display: flex; flex-wrap: wrap; gap: .55em 1.3em; margin-top: .95em; align-items: baseline; }
+.order-admin .oa-kv-badge { display: inline-flex; align-items: baseline; gap: .5em; }
+.order-admin .oa-kv-badge .lbl { font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); line-height: 1.4; }
 
-.ssoa-tag {
-    display: inline-block;
-    background: #e3f2fb; color: #1a6fa3; border: 1px solid #bfe0f2;
-    border-radius: 999px; padding: 0.05em 0.55em; font-size: 0.8em; font-weight: 700;
-}
+/* leading state glyph inside a badge (v4 addition on ss-badge) */
+.order-admin .ss-badge__icon { font-size: 1.1em; vertical-align: -.2em; margin-right: .35em; }
 
-/* ---- pills ---- */
-.ssoa-pill {
-    display: inline-flex; align-items: center; gap: 0.4em;
-    padding: 0.3em 0.7em; border-radius: 999px;
-    font-size: 0.9em; font-weight: 700; line-height: 1;
-    border: 1px solid #ced5e1; background: #eef0f4; color: #43536d; white-space: nowrap;
-}
-.ssoa-pill__lbl { font-size: 0.82em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.75; }
+/* totals strip — spans the full width of the info card, edge to edge */
+.order-admin .oa-money { display: flex; flex-wrap: wrap; border-top: 1px solid var(--ss-divider); }
+.order-admin .oa-money__cell { flex: 1 1 0; min-width: 8em; padding: .7em 1.15em .75em; border-right: 1px solid var(--ss-divider); }
+.order-admin .oa-money__cell:last-child { border-right: 0; }
+.order-admin .oa-money__lbl { font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); line-height: 1.4; }
+.order-admin .oa-money__val { font-size: 1.23em; font-weight: 600; color: var(--ss-ink-strong); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.order-admin .oa-money__sub { font-size: .846em; color: var(--ss-muted); line-height: 1.4; }
+.order-admin .oa-money__cell--paid .oa-money__val { color: var(--ss-badge-success); }
+.order-admin .oa-money__cell--settled .oa-money__val { color: var(--ss-muted); font-weight: 400; }
 
-.ssoa-pill--paid { background: #e4f3e4; color: #227a28; border-color: #b7e0b8; }
-.ssoa-pill--complete { background: #e4f3e4; color: #227a28; border-color: #b7e0b8; }
-.ssoa-pill--partial { background: #fdf3e0; color: #9a6a10; border-color: #f2dcae; }
-.ssoa-pill--unpaid { background: #fdeaec; color: #b01b2e; border-color: #f4c3c9; }
-.ssoa-pill--processing { background: #e7eefc; color: #2b57c2; border-color: #c5d6f6; }
-.ssoa-pill--sent { background: #e3f2fb; color: #1a6fa3; border-color: #bfe0f2; }
-.ssoa-pill--cancelled { background: #f1e7e7; color: #8a4b4b; border-color: #dcc4c4; }
-.ssoa-pill--neutral { background: #eef0f4; color: #43536d; border-color: #ced5e1; }
+/* ------------------------------------------------------------------ *
+ * Customer card.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-person { display: flex; gap: .85em; align-items: flex-start; }
+.order-admin .oa-avatar { width: 38px; height: 38px; border-radius: 50%; background: #eef0f4; color: var(--ss-muted); display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; border: 1px solid #dfe5ec; }
+.order-admin .oa-person .who { min-width: 0; flex: 1; }
+.order-admin .oa-person .name { font-weight: 600; color: var(--ss-ink-strong); display: flex; align-items: baseline; gap: .5em; flex-wrap: wrap; }
+.order-admin .oa-person .line { color: var(--ss-muted); font-size: .923em; display: flex; align-items: baseline; gap: .4em; }
+.order-admin .oa-person .line .ss-icon { align-self: center; }
+.order-admin .oa-details { margin-top: .6em; }
+.order-admin .oa-details summary { cursor: pointer; font-size: .846em; color: var(--bs-link-color, #0071c4); list-style: none; display: inline-flex; align-items: baseline; gap: .3em; }
+.order-admin .oa-details summary::-webkit-details-marker { display: none; }
+.order-admin .oa-details summary .ss-icon { align-self: center; transition: transform .15s; }
+.order-admin .oa-details[open] summary .ss-icon { transform: rotate(180deg); }
+.order-admin .oa-details .oa-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1em; margin: .55em 0 .2em; padding: .6em .8em; background: var(--bs-body-bg, #fafbfc); border: 1px solid var(--ss-divider); border-radius: 3px; }
+.order-admin .oa-fact__lbl { font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); margin-bottom: .1em; line-height: 1.4; }
+.order-admin .oa-fact__val { color: var(--ss-ink-strong); display: flex; align-items: baseline; gap: .4em; flex-wrap: wrap; }
+.order-admin .oa-fact__val .ss-icon { align-self: center; }
+.order-admin .oa-fact__val--empty { color: var(--ss-muted); }
+.order-admin .oa-fact__val--ok .ss-icon { color: var(--ss-badge-success); }
+.order-admin .oa-fact__sub { color: var(--ss-muted); font-size: .923em; line-height: 1.4; }
+.order-admin .oa-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); gap: .9em 1.4em; }
 
-/* ---- money block ---- */
-.ssoa-money { display: flex; flex-wrap: wrap; }
-.ssoa-money__cell {
-    flex: 1 1 0; min-width: 7.5em; padding: 0.8em 1.25em;
-    border-right: 1px solid var(--ssoa-border-light);
-    display: flex; flex-direction: column; gap: 0.2em;
-}
-.ssoa-money__cell:last-child { border-right: 0; }
-.ssoa-money__lbl { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ssoa-muted); }
-.ssoa-money__val { font-size: 1.25em; font-weight: 700; color: var(--ssoa-ink); }
-.ssoa-money__cell--total .ssoa-money__val { color: var(--ssoa-ink-strong); }
-.ssoa-money__cell--paid .ssoa-money__val { color: var(--ssoa-success); }
-.ssoa-money__cell--outstanding .ssoa-money__val { color: var(--ssoa-danger); }
+/* ------------------------------------------------------------------ *
+ * Pinned-note / callout cards (headless). The callout classes sit on the PanelField (.ss-panel.oa-note).
+ * ------------------------------------------------------------------ */
+.order-admin .ss-panel.oa-note { border-left: 3px solid var(--ss-badge-neutral); }
+.order-admin .ss-panel.oa-note--danger { border-color: var(--ss-badge-danger); background: color-mix(in srgb, var(--ss-badge-danger) 4%, #fff); }
+.order-admin .ss-panel.oa-note--sticky { border-width: 1px; border-color: #c9bfa6; background: #fcf7e1; }
+.order-admin .oa-note .ss-panel__body { padding: .7em .95em .75em; }
+.order-admin .oa-note__label { display: flex; align-items: baseline; gap: .4em; font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); line-height: 1.4; }
+.order-admin .oa-note__label .ss-icon { align-self: center; }
+.order-admin .oa-note__label .meta { margin-left: auto; text-transform: none; letter-spacing: 0; }
+.order-admin .oa-note--danger .oa-note__label { color: var(--ss-badge-danger); }
+.order-admin .oa-note--sticky .oa-note__label { color: #7d7050; }
+.order-admin .oa-note__text { margin-top: .25em; color: var(--bs-body-color, #43536d); line-height: 1.45; }
 
-@media (max-width: 48em) {
-    .ssoa-customer { margin-left: 0; text-align: left; }
-    .ssoa-money__cell { flex-basis: 50%; }
-}
+/* ------------------------------------------------------------------ *
+ * Status stepper — read-only band.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-steps-body { padding: .95em 1.15em 1.05em; }
+.order-admin .oa-steps { display: flex; align-items: flex-start; width: 100%; min-width: 0; margin: 0; padding: .15em 0 0; list-style: none; }
+.order-admin .oa-step { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 .3em; }
+.order-admin .oa-step::before, .order-admin .oa-step::after { content: ""; position: absolute; top: .95em; height: 2px; width: 50%; background: var(--ss-panel-border); }
+.order-admin .oa-step::before { left: 0; }
+.order-admin .oa-step::after { right: 0; }
+.order-admin .oa-step:first-child::before, .order-admin .oa-step:last-child::after { display: none; }
+.order-admin .oa-step--done::before, .order-admin .oa-step--done::after, .order-admin .oa-step--next::before { background: var(--ss-badge-success); }
+.order-admin .oa-step--current::after { background: var(--ss-panel-border); }
+.order-admin .oa-step__dot { position: relative; z-index: 1; width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--ss-panel-border); background: #fff; color: var(--ss-muted); display: flex; align-items: center; justify-content: center; }
+.order-admin .oa-step__dot .ss-icon { font-size: 1em; vertical-align: 0; }
+.order-admin .oa-step--done .oa-step__dot { background: var(--ss-badge-success); border-color: var(--ss-badge-success); color: #fff; }
+.order-admin .oa-step--current .oa-step__dot { box-shadow: 0 0 0 3px var(--ss-badge-success-bg); }
+.order-admin .oa-step--next .oa-step__dot { border-color: var(--ss-badge-info); background: var(--ss-badge-info-bg); color: var(--ss-badge-info); }
+.order-admin .oa-step__title { margin-top: .45em; font-size: .923em; line-height: 1.25; color: var(--ss-ink-strong); }
+.order-admin .oa-step--todo .oa-step__title { color: var(--ss-muted); }
+.order-admin .oa-step--next .oa-step__title { color: var(--ss-badge-info); }
+.order-admin .oa-step__meta { font-size: .77em; line-height: 1.35; color: var(--ss-muted); margin-top: .15em; }
+.order-admin .oa-step__meta .ss-icon { font-size: 1em; vertical-align: -.15em; }
 
-/* =========================================================================
- * v1 Main-tab cards + status quick-change. Scoped to the module's own
- * .ssoa-* elements (the stylesheet is only emitted within the Orders admin).
- * Palette shared with the summary header above. em units throughout.
- * ========================================================================= */
+/* ------------------------------------------------------------------ *
+ * Tables (line items + payments).
+ * ------------------------------------------------------------------ */
+.order-admin .oa-table { width: 100%; border-collapse: collapse; }
+.order-admin .oa-table th { text-align: left; font-weight: 600; font-size: .846em; color: var(--ss-muted); padding: .75em 1em; border-bottom: 1px solid var(--ss-panel-border); white-space: nowrap; }
+.order-admin .oa-table td { padding: .7em 1em; border-bottom: 1px solid var(--ss-divider); vertical-align: middle; }
+.order-admin .oa-table tbody tr:last-child td { border-bottom: 1px solid var(--ss-panel-border); }
+.order-admin .oa-table tbody tr:hover td { background: rgba(67, 83, 109, .03); }
+.order-admin .oa-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.order-admin .oa-table .shrink { width: 1%; white-space: nowrap; }
+.order-admin .oa-thumb { width: 32px; height: 32px; border-radius: 3px; display: block; border: 1px solid rgba(0, 0, 0, .08); }
+.order-admin .oa-item__title { font-weight: 600; color: var(--ss-ink-strong); }
+.order-admin .oa-item__title a { color: inherit; }
+.order-admin .oa-item__sub { color: var(--ss-muted); font-size: .923em; }
+.order-admin .oa-item__sku { color: #7f8da3; font-size: .846em; letter-spacing: .02em; }
+.order-admin .oa-qty { display: inline-block; min-width: 1.9em; text-align: center; padding: 0 .4em; border: 1px solid var(--ss-panel-border); border-radius: 3px; background: #f7f9fb; }
+.order-admin .oa-table tfoot td { padding: .4em 1em; color: var(--ss-muted); border: 0; }
+.order-admin .oa-table tfoot tr:first-child td { padding-top: .85em; }
+.order-admin .oa-table tfoot td .ss-icon { margin-right: .35em; }
+.order-admin .oa-table tfoot tr.total td { font-weight: 600; color: var(--ss-ink-strong); font-size: 1.077em; border-top: 1px solid var(--ss-panel-border); padding: .7em 1em .95em; }
+.order-admin .oa-table tfoot tr.total td small { font-weight: 400; color: var(--ss-muted); font-size: .8em; }
+.order-admin .oa-gateway { font-weight: 600; color: var(--ss-ink-strong); }
+.order-admin .oa-gateway .ss-icon { color: var(--ss-muted); margin-right: .35em; }
+.order-admin .oa-ref-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .923em; color: var(--bs-body-color, #43536d); }
 
-/* ---- line-items grid ---- */
-.ssoa-items.ss-gridfield,
-.ssoa-items .grid-field__table {
-    margin-top: 0.3em;
-}
-.ssoa-items table.ss-gridfield-table th { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
-.ssoa-items .col-UnitPrice,
-.ssoa-items .col-Total,
-.ssoa-items .col-Quantity { text-align: right; white-space: nowrap; }
-.ssoa-items .col-Total { font-weight: 700; color: #1c232e; }
+/* payment summary strip */
+.order-admin .oa-paysum { display: flex; align-items: center; gap: 1.4em; padding: .85em 1em; flex-wrap: wrap; }
+.order-admin .oa-paysum__kv { display: flex; flex-direction: column; line-height: 1.25; }
+.order-admin .oa-paysum__kv .v { font-weight: 600; font-size: 1.077em; font-variant-numeric: tabular-nums; }
+.order-admin .oa-paysum__kv--paid .v { color: var(--ss-badge-success); }
+.order-admin .oa-paysum__kv--settled .v { color: var(--ss-muted); font-weight: 400; }
+.order-admin .oa-progress { flex: 1 1 10em; min-width: 8em; height: 6px; background: #eef0f4; border-radius: 3px; overflow: hidden; }
+.order-admin .oa-progress__bar { height: 100%; background: var(--ss-badge-success); border-radius: 3px; }
 
-/* ---- payment summary card ---- */
-.ssoa-paysummary {
-    border: 1px solid #ced5e1;
-    border-radius: 0.3em;
-    background: #fbfcfe;
-    margin: 0 0 1.25em;
-    overflow: hidden;
-    max-width: 24em;
-}
-.ssoa-paysummary__head {
-    padding: 0.55em 0.9em;
-    font-size: 0.82em;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #566b8d;
-    background: #f2f5fa;
-    border-bottom: 1px solid #dde3ec;
-    cursor: pointer;
-    user-select: none;
-    position: relative;
-}
-.ssoa-paysummary__head::after {
-    content: "";
-    position: absolute;
-    right: 1em;
-    top: 50%;
-    width: 0.5em;
-    height: 0.5em;
-    border-right: 0.12em solid #8295b2;
-    border-bottom: 0.12em solid #8295b2;
-    transform: translateY(-65%) rotate(45deg);
-    transition: transform 0.15s ease;
-}
-.ssoa-paysummary.is-collapsed .ssoa-paysummary__head::after { transform: translateY(-35%) rotate(-135deg); }
-.ssoa-paysummary.is-collapsed .ssoa-paysummary__row { display: none; }
-.ssoa-paysummary__row {
-    display: flex;
-    justify-content: space-between;
-    gap: 1em;
-    padding: 0.45em 0.9em;
-    border-bottom: 1px solid #eef1f6;
-    font-size: 0.95em;
-}
-.ssoa-paysummary__row:last-child { border-bottom: 0; }
-.ssoa-paysummary__lbl { color: #566b8d; }
-.ssoa-paysummary__val { font-weight: 700; color: #43536d; }
-.ssoa-paysummary__row--total .ssoa-paysummary__val { color: #1c232e; }
-.ssoa-paysummary__row--paid .ssoa-paysummary__val { color: #3fa142; }
-.ssoa-paysummary__row--outstanding .ssoa-paysummary__val { color: #d40404; }
+/* ------------------------------------------------------------------ *
+ * Addresses.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-address { font-style: normal; line-height: 1.45; color: var(--bs-body-color, #43536d); margin: 0; }
+.order-admin .oa-address strong { color: var(--ss-ink-strong); font-weight: 600; }
+.order-admin .oa-address .vat { color: var(--ss-muted); font-size: .923em; }
 
-/* ---- addresses: two cards side by side ---- */
-.ssoa-addresses { display: flex; flex-wrap: wrap; gap: 1em; }
-.ssoa-addresses > .ssoa-address { flex: 1 1 18em; min-width: 16em; }
+/* ------------------------------------------------------------------ *
+ * Order actions — primary status advance + grouped secondary rows.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-primary { padding: .95em 1.15em 1em; background: color-mix(in srgb, var(--ss-badge-success) 6%, transparent); border-bottom: 1px solid var(--ss-panel-border); }
+.order-admin .oa-primary__btn { width: 100%; justify-content: center; }
+.order-admin .oa-primary__note { margin-top: .5em; font-size: .846em; color: var(--ss-muted); display: flex; align-items: baseline; justify-content: center; gap: .35em; line-height: 1.4; }
+.order-admin .oa-primary__note .ss-icon { align-self: center; }
+.order-admin .oa-actions__group { padding: .75em 1.15em .2em; font-size: .77em; text-transform: uppercase; letter-spacing: .05em; color: var(--ss-muted); line-height: 1.4; }
+.order-admin .oa-action { display: flex; align-items: flex-start; gap: .6em; padding: .5em 1.15em; color: var(--bs-body-color, #43536d); text-decoration: none; }
+.order-admin a.oa-action:hover { background: rgba(67, 83, 109, .045); text-decoration: none; }
+.order-admin .oa-action > .ss-icon { color: var(--ss-muted); margin-top: .2em; }
+.order-admin .oa-action__main { flex: 1; min-width: 0; }
+.order-admin .oa-action__title { color: var(--ss-ink-strong); display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
+.order-admin .oa-action__title .ss-icon { font-size: 1em; color: var(--ss-muted); align-self: center; }
+.order-admin .oa-action__sub { color: var(--ss-muted); font-size: .846em; line-height: 1.35; }
+.order-admin .oa-action--danger > .ss-icon, .order-admin .oa-action--danger .oa-action__title { color: var(--bs-danger, #da273b); }
+.order-admin .oa-action--field { cursor: default; }
+.order-admin .oa-action--field .form-select-sm { display: block; margin-top: .35em; }
+.order-admin .oa-actions__divider { height: 1px; background: var(--ss-panel-border); margin: .6em 0 .25em; }
 
-/* ---- admin notes ---- */
-.ssoa-notes textarea { min-height: 4em; }
+/* documents list */
+.order-admin .oa-doc { display: flex; align-items: flex-start; gap: .6em; padding: .6em 1.15em; color: var(--bs-body-color, #43536d); text-decoration: none; border-top: 1px solid var(--ss-divider); }
+.order-admin .oa-doc:first-child { border-top: 0; }
+.order-admin .oa-doc > .ss-icon { color: var(--ss-muted); margin-top: .2em; }
+.order-admin .oa-doc__main { flex: 1; min-width: 0; }
+.order-admin .oa-doc__title { color: var(--ss-ink-strong); display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
+.order-admin .oa-doc__sub { color: var(--ss-muted); font-size: .846em; line-height: 1.35; }
+.order-admin .oa-doc__links { font-size: .923em; white-space: nowrap; display: flex; gap: .7em; align-self: center; }
+.order-admin .oa-empty { padding: .9em 1.15em; color: var(--ss-muted); font-size: .923em; line-height: 1.4; }
 
-/* ---- status dropdown: tinted to match the current selection (set by order-admin.js) ---- */
-.ssoa-status-select select,
-select.ssoa-status-select {
-    border-left: 0.35em solid #ced5e1;
-    font-weight: 600;
-}
-.ssoa-status--unpaid select, select.ssoa-status--unpaid { border-left-color: #d40404; }
-.ssoa-status--paid select, select.ssoa-status--paid,
-.ssoa-status--complete select, select.ssoa-status--complete { border-left-color: #3fa142; }
-.ssoa-status--processing select, select.ssoa-status--processing { border-left-color: #2b57c2; }
-.ssoa-status--sent select, select.ssoa-status--sent { border-left-color: #1a6fa3; }
-.ssoa-status--cancelled select, select.ssoa-status--cancelled { border-left-color: #8a4b4b; }
-.ssoa-status--neutral select, select.ssoa-status--neutral { border-left-color: #ced5e1; }
+/* ------------------------------------------------------------------ *
+ * Activity — composer + event feed.
+ * ------------------------------------------------------------------ */
+.order-admin .oa-compose__row { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; margin-top: .55em; }
+.order-admin .oa-seg { display: inline-flex; border: 1px solid var(--ss-muted); border-radius: 3px; overflow: hidden; }
+.order-admin .oa-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.order-admin .oa-seg label { padding: .25em .65em; font-size: .923em; color: var(--ss-muted); cursor: pointer; display: inline-flex; align-items: center; gap: .35em; border-left: 1px solid var(--ss-muted); margin: 0; }
+.order-admin .oa-seg label:first-of-type { border-left: 0; }
+.order-admin .oa-seg input:checked + label { background: var(--ss-muted); color: #fff; }
+.order-admin .oa-check { display: inline-flex; align-items: center; gap: .4em; font-size: .923em; color: var(--ss-muted); margin: 0; }
+.order-admin .oa-check input { margin: 0; }
+.order-admin .oa-compose__row .btn { margin-left: auto; }
+.order-admin .oa-events { list-style: none; margin: 1em 0 0; padding: 0; border-top: 1px solid var(--ss-divider); }
+.order-admin .oa-event { display: flex; gap: .7em; padding: .7em 0; border-bottom: 1px solid var(--ss-divider); align-items: flex-start; }
+.order-admin .oa-event__icon { width: 2em; height: 2em; border-radius: 50%; background: #eef0f4; color: var(--ss-muted); display: flex; align-items: center; justify-content: center; flex: none; }
+.order-admin .oa-event__icon--success { background: var(--ss-badge-success-bg); color: var(--ss-badge-success); }
+.order-admin .oa-event__icon--info { background: var(--ss-badge-info-bg); color: var(--ss-badge-info); }
+.order-admin .oa-event__icon--warning { background: var(--ss-badge-warning-bg); color: var(--ss-badge-warning); }
+.order-admin .oa-event__icon--danger { background: var(--ss-badge-danger-bg); color: var(--ss-badge-danger); }
+.order-admin .oa-event__icon--neutral { background: var(--ss-badge-neutral-bg); color: var(--ss-badge-neutral); }
+.order-admin .oa-event__main { flex: 1; min-width: 0; }
+.order-admin .oa-event__title { color: var(--ss-ink-strong); }
+.order-admin .oa-event__body { color: var(--bs-body-color, #43536d); font-size: .923em; margin-top: .1em; line-height: 1.4; }
+.order-admin .oa-event__meta { color: var(--ss-muted); font-size: .846em; margin-top: .1em; }
+.order-admin .oa-event > .ss-badge { flex: none; margin-top: .25em; }
+.order-admin .oa-event__pin { flex: none; align-self: flex-start; margin-top: .12em; width: 1.9em; height: 1.9em; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--ss-muted); cursor: pointer; opacity: .4; transition: opacity .12s ease, color .12s ease, background .12s ease, border-color .12s ease; }
+.order-admin .oa-event:hover .oa-event__pin, .order-admin .oa-event:focus-within .oa-event__pin { opacity: 1; }
+.order-admin .oa-event__pin:hover { background: var(--ss-badge-neutral-bg); color: var(--ss-badge-neutral); }
+.order-admin .oa-event__pin .ss-icon { font-size: 1.05em; }
+.order-admin .oa-event__pin--active { opacity: 1; color: var(--ss-badge-neutral); background: var(--ss-badge-neutral-bg); border-color: color-mix(in srgb, var(--ss-badge-neutral) 32%, transparent); }
+.order-admin .oa-event__pin--active:hover { color: var(--ss-badge-danger); background: var(--ss-badge-danger-bg); border-color: color-mix(in srgb, var(--ss-badge-danger) 32%, transparent); }
+.order-admin .oa-more { font-size: .923em; }
 
-/* ---- guided status actions in the edit-form action bar ---- */
-.btn-toolbar .ssoa-action.ssoa-action--doOrderAdminCancel { color: #b01b2e; }
+/* ------------------------------------------------------------------ *
+ * Cancelled notice (shown in Order actions when the order is cancelled — kept for the state).
+ * ------------------------------------------------------------------ */
+.order-admin .oa-cancelled { display: flex; gap: .6em; align-items: flex-start; padding: .7em .9em; border: 1px solid var(--ss-badge-danger); background: var(--ss-badge-danger-bg); color: var(--ss-badge-danger); border-radius: 3px; font-size: .923em; line-height: 1.4; }
+.order-admin .oa-cancelled .ss-icon { margin-top: .15em; }
+.order-admin .oa-cancelled strong { font-weight: 600; }
+.order-admin .oa-cancelled a { color: inherit; text-decoration: underline; }
