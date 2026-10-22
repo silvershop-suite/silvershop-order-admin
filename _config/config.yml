@@ -15,3 +15,7 @@ SilverShop\Model\Order:
 SilverStripe\Admin\LeftAndMain:
   extensions:
     - SilverShop\OrderAdmin\Extension\OrderAdminLeftAndMainExtension
+
+SilverShop\Admin\OrdersAdmin:
+  extensions:
+    - SilverShop\OrderAdmin\Extension\OrdersAdminExtension

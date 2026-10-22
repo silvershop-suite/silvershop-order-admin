@@ -78,11 +78,12 @@ class OrderAdminExtension extends Extension
 
     /**
      * Raw order status => cms-ui ss-badge semantic token (success | warning | danger | info | neutral),
-     * for the summary-header status badge. Matches the MAPPING-cmsui.md §1 status→token table.
+     * for the summary-header status badge. Matches the MAPPING-cmsui.md §1 status→token table. Public so
+     * the Orders list ({@link OrdersAdminExtension}) badges the status column with the same mapping.
      *
      * @var array<string, string>
      */
-    private const STATUS_TOKENS = [
+    public const STATUS_TOKENS = [
         'Cart' => 'neutral',
         'Unpaid' => 'warning',
         'Paid' => 'success',
