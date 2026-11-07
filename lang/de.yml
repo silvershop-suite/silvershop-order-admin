@@ -64,6 +64,9 @@ de:
     PIN_NOT_FOUND: 'Dieser Aktivitätseintrag wurde bei dieser Bestellung nicht gefunden.'
     PINNED: 'Notiz oben angeheftet.'
     UNPINNED: 'Notiz losgelöst.'
+    STATUS_INVALID: 'Das ist kein Status, den Sie hier setzen können.'
+    STATUS_UNCHANGED: 'Die Bestellung ist bereits “{status}”.'
+    STATUS_SET: 'Status auf “{status}” gesetzt.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Aktivität'
     COUNT: '{count} Ereignis|{count} Ereignisse'
@@ -83,6 +86,23 @@ de:
   'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
     DEFAULT_TITLE: 'Angeheftete interne Notiz'
     SYSTEM: 'System'
+  'SilverShop\OrderAdmin\Form\OrderActionsField':
+    TITLE: 'Bestellaktionen'
+    NO_EMAIL: 'erfasst eine interne Notiz, keine E-Mail versendet'
+    GROUP_DOCUMENTS: 'Dokumente'
+    GROUP_PAYMENT: 'Zahlung'
+    GROUP_STATUS: 'Status'
+    INVOICE: 'Rechnung erstellen'
+    INVOICE_SUB: 'im Tab Dokumente'
+    LABEL: 'Versandetikett erstellen'
+    LABEL_SUB: 'im Tab Dokumente'
+    REFUND: 'Erstatten…'
+    REFUND_SUB: 'Erstatten / Einziehen / Stornieren im Tab Zahlungen'
+    SET_STATUS: 'Status manuell setzen'
+    SET_STATUS_SUB: 'das Rohfeld, keine E-Mail versendet'
+    SET: 'Setzen'
+    CANCEL: 'Bestellung stornieren…'
+    CANCEL_SUB: 'setzt auf “Admin storniert”'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Lieferadresse'
     BILLING: 'Rechnungsadresse'

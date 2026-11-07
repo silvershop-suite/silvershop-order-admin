@@ -64,6 +64,9 @@ en:
     PIN_NOT_FOUND: 'That activity entry could not be found on this order.'
     PINNED: 'Note pinned to the top.'
     UNPINNED: 'Note unpinned.'
+    STATUS_INVALID: 'That is not a status you can set here.'
+    STATUS_UNCHANGED: 'The order is already “{status}”.'
+    STATUS_SET: 'Status set to “{status}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activity'
     COUNT: '{count} event|{count} events'
@@ -83,6 +86,23 @@ en:
   'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
     DEFAULT_TITLE: 'Pinned internal note'
     SYSTEM: 'system'
+  'SilverShop\OrderAdmin\Form\OrderActionsField':
+    TITLE: 'Order actions'
+    NO_EMAIL: 'logs a private note, no email is sent'
+    GROUP_DOCUMENTS: 'Documents'
+    GROUP_PAYMENT: 'Payment'
+    GROUP_STATUS: 'Status'
+    INVOICE: 'Create invoice'
+    INVOICE_SUB: 'in the Documents tab'
+    LABEL: 'Create shipping label'
+    LABEL_SUB: 'in the Documents tab'
+    REFUND: 'Refund…'
+    REFUND_SUB: 'refund / capture / void in the Payments tab'
+    SET_STATUS: 'Set status manually'
+    SET_STATUS_SUB: 'the raw field, no email is sent'
+    SET: 'Set'
+    CANCEL: 'Cancel order…'
+    CANCEL_SUB: 'sets “Admin cancelled”'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Shipping address'
     BILLING: 'Billing address'

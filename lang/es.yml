@@ -64,6 +64,9 @@ es:
     PIN_NOT_FOUND: 'No se ha encontrado esta entrada de actividad en este pedido.'
     PINNED: 'Nota fijada arriba.'
     UNPINNED: 'Nota desfijada.'
+    STATUS_INVALID: 'Ese no es un estado que puedas establecer aquí.'
+    STATUS_UNCHANGED: 'El pedido ya está “{status}”.'
+    STATUS_SET: 'Estado establecido en “{status}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Actividad'
     COUNT: '{count} evento|{count} eventos'
@@ -83,6 +86,23 @@ es:
   'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
     DEFAULT_TITLE: 'Nota interna fijada'
     SYSTEM: 'sistema'
+  'SilverShop\OrderAdmin\Form\OrderActionsField':
+    TITLE: 'Acciones del pedido'
+    NO_EMAIL: 'registra una nota interna, no se envía correo'
+    GROUP_DOCUMENTS: 'Documentos'
+    GROUP_PAYMENT: 'Pago'
+    GROUP_STATUS: 'Estado'
+    INVOICE: 'Crear factura'
+    INVOICE_SUB: 'en la pestaña Documentos'
+    LABEL: 'Crear etiqueta de envío'
+    LABEL_SUB: 'en la pestaña Documentos'
+    REFUND: 'Reembolsar…'
+    REFUND_SUB: 'reembolsar / capturar / anular en la pestaña Pagos'
+    SET_STATUS: 'Establecer estado manualmente'
+    SET_STATUS_SUB: 'el campo sin procesar, no se envía correo'
+    SET: 'Establecer'
+    CANCEL: 'Cancelar pedido…'
+    CANCEL_SUB: 'establece “Cancelado por admin”'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Dirección de envío'
     BILLING: 'Dirección de facturación'

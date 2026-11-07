@@ -13,6 +13,7 @@ use SilverShop\Model\OrderStatusLog;
 use SilverShop\HasOneField\GridFieldHasOneButtonRow;
 use SilverShop\HasOneField\GridFieldHasOneEditButton;
 use SilverShop\HasOneField\HasOneButtonField;
+use SilverShop\OrderAdmin\Form\OrderActionsField;
 use SilverShop\OrderAdmin\Form\OrderActivityField;
 use SilverShop\OrderAdmin\Form\OrderAddressField;
 use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
@@ -165,13 +166,13 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * Add the guided status quick-change actions to the order edit-form action bar (lekoala/cms-actions).
-     * They are state-aware (only the sensible forward transitions for the current status are shown) and
-     * gated on {@link self::canManageOrders()}, so they vanish entirely for a member without the permission.
-     *
-     * Phase 1 note: these remain in the stock action (south) bar — the guided status transition that the v4
-     * design draws as the PRIMARY row of the "Order actions" panel (that panel is static this phase) is
-     * wired into the panel in Phase 2; until then the action bar is the live path.
+     * Register every order-admin write action so cms-actions' doCustomAction router authorises them
+     * (findAction() scans getCMSActions() and recurses into composites). NONE are shown in the stock south
+     * action bar: they are all rendered as real buttons INSIDE the panels — the guided status transitions +
+     * manual override + Cancel in the Order-actions panel, add-note + pin in the Activity panel — and
+     * order-admin.js submits those `.oa-submit` buttons (see [[cms-actions-in-panel-write-action]]). The holder
+     * is display:none'd (`.oa-registered-action`). Permission-gated, so every in-panel action vanishes for a
+     * member without manage rights (the panels themselves also check {@link self::canManageOrders()}).
      */
     public function updateCMSActions(FieldList $actions): void
     {
@@ -180,34 +181,22 @@ class OrderAdminExtension extends Extension
             return;
         }
 
-        $status = (string) $order->Status;
-
-        if ($status === 'Unpaid') {
-            $actions->push($this->statusAction('doOrderAdminMarkPaid', $this->label('ACTION_MARK_PAID', 'Mark as paid'), 'accept'));
+        $methods = [
+            'doOrderAdminMarkPaid',
+            'doOrderAdminMarkProcessing',
+            'doOrderAdminMarkSent',
+            'doOrderAdminSetStatus',
+            'doOrderAdminCancel',
+            'doOrderAdminAddNote',
+            'doOrderAdminTogglePin',
+        ];
+        $holder = CompositeField::create();
+        foreach ($methods as $method) {
+            $holder->push($this->statusAction($method, $method, 'cog'));
         }
-        if (in_array($status, ['Unpaid', 'Paid'], true)) {
-            $actions->push($this->statusAction('doOrderAdminMarkProcessing', $this->label('ACTION_MARK_PROCESSING', 'Mark as processing'), 'cog'));
-        }
-        if (in_array($status, ['Paid', 'Processing'], true)) {
-            $actions->push($this->statusAction('doOrderAdminMarkSent', $this->label('ACTION_MARK_SENT', 'Mark as sent'), 'truck'));
-        }
-        if (!in_array($status, ['AdminCancelled', 'MemberCancelled', 'Cart'], true)) {
-            $cancel = $this->statusAction('doOrderAdminCancel', $this->label('ACTION_CANCEL', 'Cancel order'), 'cancel');
-            $cancel->setConfirmation($this->label('CONFIRM_CANCEL', 'Cancel this order? Its status will be set to “Admin cancelled”.'));
-            $actions->push($cancel);
-        }
-
-        // The Activity panel's composer + pin buttons post through cms-actions' doCustomAction router, which
-        // only authorises actions it finds in getCMSActions() (findAction() recurses into composites). These
-        // two live inside a hidden holder — they are rendered as real buttons INSIDE the Activity panel, not
-        // in the toolbar; order-admin.js submits those .oa-submit buttons. The holder is display:none'd.
-        $inPanel = CompositeField::create(
-            $this->statusAction('doOrderAdminAddNote', $this->label('ACTION_ADD_NOTE', 'Add note'), 'plus'),
-            $this->statusAction('doOrderAdminTogglePin', $this->label('ACTION_TOGGLE_PIN', 'Pin note'), 'pin')
-        );
-        $inPanel->setName('OrderAdminInPanelActions');
-        $inPanel->addExtraClass('oa-registered-action');
-        $actions->push($inPanel);
+        $holder->setName('OrderAdminInPanelActions');
+        $holder->addExtraClass('oa-registered-action');
+        $actions->push($holder);
     }
 
     private function statusAction(string $name, string $title, string $icon): CustomAction
@@ -254,6 +243,46 @@ class OrderAdminExtension extends Extension
     public function doOrderAdminCancel($data = null, $form = null, $controller = null): string
     {
         return $this->guardedTransition(['Unpaid', 'Paid', 'Processing', 'Sent', 'Complete'], 'AdminCancelled', null);
+    }
+
+    /**
+     * Manual status override from the Order-actions panel (action_doCustomAction[doOrderAdminSetStatus]): the
+     * raw escape hatch. Unlike the guided transitions it is not forward-only, but it is still validated against
+     * the curated {@link OrderActionsField::MANUAL_STATUSES} set, permission-gated, and records a private note.
+     * Sends no customer email.
+     *
+     * @param array<string, mixed>|null $data
+     */
+    public function doOrderAdminSetStatus($data = null, $form = null, $controller = null): string
+    {
+        $order = $this->getOwner();
+        if (!$this->canManageOrders()) {
+            return $this->label('DENIED', 'You do not have permission to change this order\'s status.');
+        }
+
+        $new = (string) (is_array($data) ? ($data['OrderAdminManualStatus'] ?? '') : '');
+        if (!in_array($new, OrderActionsField::MANUAL_STATUSES, true)) {
+            return $this->label('STATUS_INVALID', 'That is not a status you can set here.');
+        }
+
+        $from = (string) $order->Status;
+        if ($new === $from) {
+            return _t(
+                self::class . '.STATUS_UNCHANGED',
+                'The order is already “{status}”.',
+                ['status' => $order->getStatusI18N()]
+            );
+        }
+
+        $order->setField('Status', $new);
+        $order->write();
+        $this->logAdminStatusNote($from, $new);
+
+        return _t(
+            self::class . '.STATUS_SET',
+            'Status set to “{status}”.',
+            ['status' => $order->getStatusI18N()]
+        );
     }
 
     /* =====================================================================
@@ -528,8 +557,10 @@ class OrderAdminExtension extends Extension
         if ($mockup || $this->hasPinnedNotes()) {
             $rightChildren[] = $this->pinnedNotePanel($mockup);
         }
-        // Still static (render their frozen design until converted).
-        $rightChildren[] = $this->panel('OrderAdminActions', 'OrderActions', '', false, $mockup);
+        // The Order-actions panel is action-only, so it is shown to managers (always in the frozen Mockup).
+        if ($mockup || $this->canManageOrders()) {
+            $rightChildren[] = $this->actionsPanel($mockup);
+        }
         $rightChildren[] = $this->documentsPanel($mockup);
 
         $right = GridLayoutField::create('OrderAdminRight', $rightChildren)->setSeparator(false)->setColumns([
@@ -781,6 +812,24 @@ class OrderAdminExtension extends Extension
         $panel->addExtraClass('oa-note');
 
         return $panel;
+    }
+
+    /**
+     * The Order-actions panel. LIVE it is the {@link OrderActionsField} component (guided status transitions +
+     * manual override + module/refund links + cancel); in the frozen Mockup grid it stays the static
+     * `Mockup/OrderActions`.
+     */
+    private function actionsPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminActions', 'OrderActions', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminActions',
+            OrderActionsField::create('OrderAdminActionsBody', $this->getOwner()),
+            true
+        );
     }
 
     /**

@@ -64,6 +64,9 @@ nl:
     PIN_NOT_FOUND: 'Dit activiteitsitem is niet gevonden bij deze bestelling.'
     PINNED: 'Notitie bovenaan vastgezet.'
     UNPINNED: 'Notitie losgemaakt.'
+    STATUS_INVALID: 'Dit is geen status die je hier kunt instellen.'
+    STATUS_UNCHANGED: 'De bestelling is al “{status}”.'
+    STATUS_SET: 'Status ingesteld op “{status}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activiteit'
     COUNT: '{count} gebeurtenis|{count} gebeurtenissen'
@@ -83,6 +86,23 @@ nl:
   'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
     DEFAULT_TITLE: 'Vastgezette interne notitie'
     SYSTEM: 'systeem'
+  'SilverShop\OrderAdmin\Form\OrderActionsField':
+    TITLE: 'Orderacties'
+    NO_EMAIL: 'legt een interne notitie vast, geen e-mail verstuurd'
+    GROUP_DOCUMENTS: 'Documenten'
+    GROUP_PAYMENT: 'Betaling'
+    GROUP_STATUS: 'Status'
+    INVOICE: 'Factuur maken'
+    INVOICE_SUB: 'in het tabblad Documenten'
+    LABEL: 'Verzendlabel maken'
+    LABEL_SUB: 'in het tabblad Documenten'
+    REFUND: 'Terugbetalen…'
+    REFUND_SUB: 'terugbetalen / incasseren / annuleren in het tabblad Betalingen'
+    SET_STATUS: 'Status handmatig instellen'
+    SET_STATUS_SUB: 'het ruwe veld, geen e-mail verstuurd'
+    SET: 'Instellen'
+    CANCEL: 'Bestelling annuleren…'
+    CANCEL_SUB: 'zet op “Admin geannuleerd”'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Verzendadres'
     BILLING: 'Factuuradres'

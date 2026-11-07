@@ -64,6 +64,9 @@ fr:
     PIN_NOT_FOUND: 'Cette entrée d''activité est introuvable pour cette commande.'
     PINNED: 'Note épinglée en haut.'
     UNPINNED: 'Note désépinglée.'
+    STATUS_INVALID: 'Ce n''est pas un statut que vous pouvez définir ici.'
+    STATUS_UNCHANGED: 'La commande est déjà “{status}”.'
+    STATUS_SET: 'Statut défini sur “{status}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activité'
     COUNT: '{count} événement|{count} événements'
@@ -83,6 +86,23 @@ fr:
   'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
     DEFAULT_TITLE: 'Note interne épinglée'
     SYSTEM: 'système'
+  'SilverShop\OrderAdmin\Form\OrderActionsField':
+    TITLE: 'Actions de la commande'
+    NO_EMAIL: 'enregistre une note interne, aucun e-mail envoyé'
+    GROUP_DOCUMENTS: 'Documents'
+    GROUP_PAYMENT: 'Paiement'
+    GROUP_STATUS: 'Statut'
+    INVOICE: 'Créer une facture'
+    INVOICE_SUB: 'dans l''onglet Documents'
+    LABEL: 'Créer une étiquette d''expédition'
+    LABEL_SUB: 'dans l''onglet Documents'
+    REFUND: 'Rembourser…'
+    REFUND_SUB: 'rembourser / capturer / annuler dans longlet Paiements'
+    SET_STATUS: 'Définir le statut manuellement'
+    SET_STATUS_SUB: 'le champ brut, aucun e-mail envoyé'
+    SET: 'Définir'
+    CANCEL: 'Annuler la commande…'
+    CANCEL_SUB: 'définit “Annulé par l''admin”'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Adresse de livraison'
     BILLING: 'Adresse de facturation'

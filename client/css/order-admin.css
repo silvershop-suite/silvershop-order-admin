@@ -203,6 +203,16 @@
 .order-admin .oa-action--field { cursor: default; }
 .order-admin .oa-action--field .form-select-sm { display: block; margin-top: .35em; }
 .order-admin .oa-actions__divider { height: 1px; background: var(--ss-panel-border); margin: .6em 0 .25em; }
+/* a .oa-action rendered as a submit <button> (Cancel): strip native button chrome so it matches the <a> rows. */
+.order-admin button.oa-action { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.order-admin button.oa-action:hover { background: rgba(67, 83, 109, .045); }
+.order-admin .oa-action--danger:hover { background: color-mix(in srgb, var(--bs-danger, #da273b) 7%, transparent); }
+/* secondary (non-primary) forward status buttons stacked under the primary one */
+.order-admin .oa-primary__btn--alt { margin-top: .5em; }
+/* manual status override: the raw select + its Set button on one row */
+.order-admin .oa-setstatus { display: flex; gap: .4em; margin-top: .35em; align-items: center; }
+.order-admin .oa-setstatus .form-select-sm { display: block; margin-top: 0; flex: 1; min-width: 0; }
+.order-admin .oa-setstatus .btn { flex: none; }
 
 /* documents list */
 .order-admin .oa-doc { display: flex; align-items: flex-start; gap: .6em; padding: .6em 1.15em; color: var(--bs-body-color, #43536d); text-decoration: none; border-top: 1px solid var(--ss-divider); }

@@ -291,6 +291,43 @@ class OrderAdminExtensionTest extends SapphireTest
         $this->assertSame('Sent', $saved->Status, 'A non-applicable transition is a no-op.');
     }
 
+    public function testSetStatusValidChangesStatusAndLogs(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder(); // Processing
+
+        $message = $order->doOrderAdminSetStatus(['OrderAdminManualStatus' => 'Complete']);
+        $this->assertIsString($message);
+        $this->assertSame('Complete', (string) Order::get()->byID($order->ID)->Status, 'The manual status is applied.');
+
+        $log = OrderStatusLog::get()->filter('OrderID', $order->ID)->sort('ID', 'DESC')->first();
+        $this->assertInstanceOf(OrderStatusLog::class, $log, 'A private status note is recorded.');
+        $this->assertFalse((bool) $log->SentToCustomer, 'The manual override never emails the customer.');
+    }
+
+    public function testSetStatusRejectsUnknownValue(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+
+        $order->doOrderAdminSetStatus(['OrderAdminManualStatus' => 'Totally invalid']);
+
+        $this->assertSame('Processing', (string) Order::get()->byID($order->ID)->Status, 'An unknown status is rejected.');
+    }
+
+    public function testSetStatusRequiresPermission(): void
+    {
+        $plain = Member::create();
+        $plain->Email = 'nostatus@example.test';
+        $plain->write();
+        $this->logInAs($plain);
+
+        $order = $this->makeOrder();
+        $order->doOrderAdminSetStatus(['OrderAdminManualStatus' => 'Complete']);
+
+        $this->assertSame('Processing', (string) Order::get()->byID($order->ID)->Status, 'No status change without permission.');
+    }
+
     public function testPinnedNotePanelOnlyWhenPinned(): void
     {
         $this->logInWithPermission('SHOP_MANAGE_ORDERS');
