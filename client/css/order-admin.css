@@ -175,6 +175,10 @@
 .order-admin .oa-address strong { color: var(--ss-ink-strong); font-weight: 600; }
 .order-admin .oa-address .vat { color: var(--ss-muted); font-size: .923em; }
 
+/* The clone-on-write Edit control (a HasOneButtonField) now lives in cms-ui's PanelHeaderField actions area:
+   its look + placement come entirely from cms-ui's generic `.ss-panel__action` + head flexbox (the button
+   markup carries that class via the module's GridFieldHasOneEditButton.ss). No order-admin button CSS here. */
+
 /* ------------------------------------------------------------------ *
  * Order actions — primary status advance + grouped secondary rows.
  * ------------------------------------------------------------------ */
@@ -209,8 +213,8 @@
  * Activity — composer + event feed.
  * ------------------------------------------------------------------ */
 .order-admin .oa-compose__row { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; margin-top: .55em; }
-.order-admin .oa-seg { display: inline-flex; border: 1px solid var(--ss-muted); border-radius: 3px; overflow: hidden; }
-.order-admin .oa-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.order-admin .oa-seg { position: relative; display: inline-flex; border: 1px solid var(--ss-muted); border-radius: 3px; overflow: hidden; }
+.order-admin .oa-seg input { position: absolute; opacity: 0; pointer-events: none; } /* needs the positioned .oa-seg above as its containing block — without it this hidden input escapes the admin's scroll panel and inflates the page height */
 .order-admin .oa-seg label { padding: .25em .65em; font-size: .923em; color: var(--ss-muted); cursor: pointer; display: inline-flex; align-items: center; gap: .35em; border-left: 1px solid var(--ss-muted); margin: 0; }
 .order-admin .oa-seg label:first-of-type { border-left: 0; }
 .order-admin .oa-seg input:checked + label { background: var(--ss-muted); color: #fff; }
@@ -245,3 +249,23 @@
 .order-admin .oa-cancelled .ss-icon { margin-top: .15em; }
 .order-admin .oa-cancelled strong { font-weight: 600; }
 .order-admin .oa-cancelled a { color: inherit; text-decoration: underline; }
+
+/* ------------------------------------------------------------------ *
+ * Dev-only progress aids — only shown when the outer grid carries `oa-dev` (Director::isDev()), so nothing
+ * appears in a client CMS. `.oa-done` marks a panel whose body has been converted from the static v4 port
+ * to live order data: a subtle corner pill, purely a tracking aid while Phase 2 is in progress. Delete this
+ * whole block (and the Mockup tab) once every panel is live.
+ * ------------------------------------------------------------------ */
+.order-admin.oa-dev .ss-panel.oa-done { position: relative; }
+/* Use ::before: cms-ui already claims `.ss-panel::after` for a visibility:hidden clearfix. */
+.order-admin.oa-dev .ss-panel.oa-done::before {
+    content: "live";
+    position: absolute; top: .5em; right: .5em; z-index: 3; pointer-events: none;
+    font-size: .64em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1;
+    padding: .3em .5em; border-radius: 2em;
+    color: var(--ss-badge-success); background: var(--ss-badge-success-bg);
+    border: 1px solid color-mix(in srgb, var(--ss-badge-success) 32%, transparent);
+}
+/* A panel carrying a live actions control (the address Edit button) is self-evidently live, and the corner pill
+   would sit on top of / poke out past that flush-right control — so drop the pill there, keep it elsewhere. */
+.order-admin.oa-dev .ss-panel.oa-done:has(.ss-panel__head--actions)::before { content: none; display: none; }

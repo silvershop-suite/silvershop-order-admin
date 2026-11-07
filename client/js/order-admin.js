@@ -12,10 +12,68 @@
 (function (global) {
     'use strict';
 
+    // --- Tab jump (no jQuery needed) ---------------------------------------------------------------
+    // A content control with data-oa-tab="Adjustments" switches the order edit form to Root.Adjustments.
+    // A CMS tab can only be activated by the tabset's own primary nav link (a bare "#Root_X" href is
+    // rewritten to the storefront by the admin's <base href>, and a hash change alone does NOT switch an
+    // already-loaded tabset), so we delegate the click to that native nav link, which owns the behaviour.
+    // Delegated on document so it survives the admin's PJAX panel swaps.
+    global.document.addEventListener('click', function (e) {
+        var trigger = e.target.closest && e.target.closest('[data-oa-tab]');
+        if (!trigger) {
+            return;
+        }
+        e.preventDefault();
+        var tab = trigger.getAttribute('data-oa-tab');
+        if (!tab) {
+            return;
+        }
+        var nav = global.document.querySelector(
+            '.cms-tabset-nav-primary a[href$="#Root_' + tab + '"]'
+        );
+        if (nav) {
+            nav.click();
+        }
+    });
+
+    // --- Confirm money-moving actions ---------------------------------------------------------------
+    // A control carrying data-oa-confirm="message" (the Payments-tab Refund / Capture / Void buttons) asks
+    // for confirmation before it fires. Capture phase + stopImmediatePropagation so this runs BEFORE the
+    // GridField entwine handler that would otherwise submit the action.
+    global.document.addEventListener('click', function (e) {
+        var trigger = e.target.closest && e.target.closest('[data-oa-confirm]');
+        if (!trigger) {
+            return;
+        }
+        var message = trigger.getAttribute('data-oa-confirm');
+        if (message && !global.confirm(message)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
+
     var $ = global.jQuery;
     if (!$ || !$.entwine) {
         return;
     }
+
+    // --- Reload the whole order panel after a money-moving payments action ------------------------------
+    // A Refund / Capture / Void on the Payments grid changes more than the grid: it posts to the ledger and
+    // issues a credit memo. The grid's own AJAX only re-renders the grid, and the admin ignores the response's
+    // X-Reload header for a GridField action — so when OrderPaymentActions tags a successful action with
+    // X-Reload, reload the current panel via entwine so the Ledger / Documents tabs + summary update too.
+    $(global.document).ajaxComplete(function (event, xhr, settings) {
+        try {
+            var url = settings && settings.url ? settings.url : '';
+            if (url.indexOf('OrderPaymentManagement') !== -1 && xhr.getResponseHeader('X-Reload')) {
+                // The panel-reload methods live in entwine's "ss" namespace, so they are reached via
+                // .entwine('.ss') — a bare $('.cms-container').reloadCurrentPanel() is undefined.
+                $('.cms-container').entwine('.ss').reloadCurrentPanel();
+            }
+        } catch (e) {
+            // no-op: a failed reload must never break the action's own result
+        }
+    });
 
     // Order status => colour key. Mirrors OrderAdminExtension::STATUS_CLASSES.
     var STATUS = {

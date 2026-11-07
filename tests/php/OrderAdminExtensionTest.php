@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace SilverShop\OrderAdmin\Tests;
 
 use SilverShop\CmsUi\Forms\GridLayoutField;
+use SilverShop\HasOneField\HasOneButtonField;
+use SilverShop\Model\Address;
 use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
 use SilverShop\OrderAdmin\Extension\OrderAdminExtension;
+use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridField;
+use SilverStripe\Forms\GridField\GridFieldDetailForm;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
@@ -284,6 +288,58 @@ class OrderAdminExtensionTest extends SapphireTest
 
         $saved = Order::get()->byID($order->ID);
         $this->assertSame('Sent', $saved->Status, 'A non-applicable transition is a no-op.');
+    }
+
+    public function testAddressEditFieldWiredForManager(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+
+        $order = $this->makeOrder();
+        $order->ShippingAddressID = $this->shippingAddress()->ID;
+        $order->write();
+
+        $edit = $order->getCMSFields()->dataFieldByName('OrderAdminShippingAddressEdit');
+
+        $this->assertInstanceOf(HasOneButtonField::class, $edit, 'A manager gets the clone-on-write edit field.');
+        $this->assertSame('ShippingAddress', $edit->getRelation());
+
+        $detailForm = $edit->getConfig()->getComponentByType(GridFieldDetailForm::class);
+        $this->assertInstanceOf(GridFieldDetailForm::class, $detailForm);
+        $this->assertSame(
+            OrderAddressItemRequest::class,
+            $detailForm->getItemRequestClass(),
+            'Saves route through the clone-on-write item request.'
+        );
+    }
+
+    public function testAddressEditFieldHiddenWithoutPermission(): void
+    {
+        $plain = Member::create();
+        $plain->Email = 'plain-address@example.test';
+        $plain->write();
+        $this->logInAs($plain);
+
+        $order = $this->makeOrder();
+        $order->ShippingAddressID = $this->shippingAddress()->ID;
+        $order->write();
+
+        $this->assertNull(
+            $order->getCMSFields()->dataFieldByName('OrderAdminShippingAddressEdit'),
+            'Without SHOP_MANAGE_ORDERS there is no edit affordance.'
+        );
+    }
+
+    private function shippingAddress(): Address
+    {
+        $address = Address::create();
+        $address->Address = '350 Fifth Avenue';
+        $address->City = 'New York';
+        $address->State = 'NY';
+        $address->PostalCode = '10118';
+        $address->Country = 'US';
+        $address->write();
+
+        return $address;
     }
 
     private function makeOrder(): Order

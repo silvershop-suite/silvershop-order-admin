@@ -10,11 +10,28 @@ use SilverShop\CmsUi\Forms\GridLayoutField;
 use SilverShop\CmsUi\Forms\PanelField;
 use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
+use SilverShop\HasOneField\GridFieldHasOneButtonRow;
+use SilverShop\HasOneField\GridFieldHasOneEditButton;
+use SilverShop\HasOneField\HasOneButtonField;
+use SilverShop\OrderAdmin\Form\OrderAddressField;
+use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
+use SilverShop\OrderAdmin\Form\OrderCustomerField;
+use SilverShop\OrderAdmin\Form\OrderLineItemsField;
+use SilverShop\OrderAdmin\Form\OrderPaymentsField;
+use SilverShop\OrderAdmin\Form\OrderStatusStepperField;
+use SilverShop\OrderAdmin\Form\GridField\OrderPaymentActions;
+use SilverStripe\Forms\GridField\GridField;
+use SilverStripe\Forms\GridField\GridFieldConfig;
+use SilverStripe\Forms\GridField\GridFieldConfig_RecordViewer;
+use SilverStripe\Forms\GridField\GridFieldDataColumns;
+use SilverStripe\Forms\GridField\GridFieldDetailForm;
 use SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider;
 use SilverShop\Page\AccountPage;
 use SilverShop\Page\CheckoutPage;
+use SilverStripe\Control\Director;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
@@ -130,6 +147,15 @@ class OrderAdminExtension extends Extension
 
         // Rebuild Root.Main as the v4 cms-ui scaffold.
         $this->buildMainScaffold($fields);
+
+        // The Payments management tab: the real omnipay Payments grid with refund / capture / void row actions
+        // (the read-only Payments panel in Root.Main links here). Refunds run through the omnipay flow, never
+        // the read-only ledger.
+        $this->buildPaymentsTab($fields);
+
+        // Dev-only: the frozen v4 design in its own tab, for side-by-side visual comparison while panels
+        // are converted from static to live (Phase 2). Never emitted outside dev.
+        $this->buildMockupTab($fields);
     }
 
     /**
@@ -329,20 +355,67 @@ class OrderAdminExtension extends Extension
     }
 
     /**
+     * Build the "Payments" tab: the order's real omnipay {@link Payment} records in a grid whose rows carry
+     * the permission-gated Refund / Capture / Void actions ({@link OrderPaymentActions}). This is where a
+     * refund is actually processed (via the omnipay ServiceFactory) — the read-only Payments panel in
+     * Root.Main only links here. The grid is deliberately NOT named "Payments" so core's post-`updateCMSFields`
+     * relocation of a `Root.Payments.Payments` field (into Root.Main) leaves it alone.
+     */
+    private function buildPaymentsTab(FieldList $fields): void
+    {
+        $order = $this->getOwner();
+
+        // A standard read-only record grid (header, columns, pagination, a read-only detail view) plus the
+        // permission-gated Refund / Capture / Void row actions. Payments are never created or deleted here.
+        $config = GridFieldConfig_RecordViewer::create();
+        $config->addComponent(OrderPaymentActions::create());
+
+        $grid = GridField::create(
+            'OrderPaymentManagement',
+            $this->label('TAB_PAYMENTS', 'Payments'),
+            $order->Payments(),
+            $config
+        );
+
+        $columns = $grid->getConfig()->getComponentByType(GridFieldDataColumns::class);
+        if ($columns instanceof GridFieldDataColumns) {
+            $columns->setDisplayFields([
+                'GatewayTitle' => $this->label('PAY_COL_GATEWAY', 'Gateway'),
+                'Identifier' => $this->label('PAY_COL_REFERENCE', 'Reference'),
+                'Status' => $this->label('PAY_COL_STATUS', 'Status'),
+                'Money.Nice' => $this->label('PAY_COL_AMOUNT', 'Amount'),
+                'Created.Nice' => $this->label('PAY_COL_DATE', 'Date'),
+            ]);
+            // Show the status as the localised label (same OrderPaymentsField.STATUS_* keys as the panel badge)
+            // instead of the raw omnipay enum, so "Captured" reads "Geïncasseerd" etc.
+            $columns->setFieldFormatting([
+                'Status' => static fn ($value, $item): string => OrderPaymentsField::statusLabel((string) $value),
+            ]);
+        }
+
+        $fields->addFieldToTab('Root.Payments', $grid);
+        $tab = $fields->fieldByName('Root.Payments');
+        if ($tab instanceof Tab) {
+            $tab->setTitle($this->label('TAB_PAYMENTS', 'Payments'));
+        }
+    }
+
+    /**
      * The whole screen: one full-width 2fr/1fr GridLayoutField of two independent rails.
      */
-    private function buildMainGrid(): GridLayoutField
+    private function buildMainGrid(bool $mockup = false): GridLayoutField
     {
         $left = GridLayoutField::create('OrderAdminLeft', [
             // FUNCTIONAL: real reference / dates / totals / paid / outstanding + derived status badges.
-            $this->panel('OrderAdminSummary', 'OrderSummaryHeader'),
-            // STATIC (Phase 1): the v4 design markup; swapped to its functional form in Phase 2.
-            $this->panel('OrderAdminStepper', 'OrderStatusStepper'),
-            $this->panel('OrderAdminLineItems', 'OrderLineItems'),
-            $this->panel('OrderAdminPayments', 'OrderPayments'),
-            $this->buildAddressRow(),
-            $this->panel('OrderAdminFulfilment', 'OrderFulfilment'),
-            $this->panel('OrderAdminActivity', 'OrderActivity'),
+            $this->panel('OrderAdminSummary', 'OrderSummaryHeader', '', true, $mockup),
+            // Converted one panel at a time (Phase 2). LIVE: self-rendering components.
+            $this->stepperPanel($mockup),
+            $this->lineItemsPanel($mockup),
+            $this->paymentsPanel($mockup),
+            // Still static (render their frozen design until converted).
+            $this->buildAddressRow($mockup),
+            $this->panel('OrderAdminFulfilment', 'OrderFulfilment', '', false, $mockup),
+            $this->panel('OrderAdminActivity', 'OrderActivity', '', false, $mockup),
         ])->setSeparator(false)->setColumns([
             'OrderAdminSummary' => ['xs' => 12],
             'OrderAdminStepper' => ['xs' => 12],
@@ -354,12 +427,11 @@ class OrderAdminExtension extends Extension
         ]);
 
         $right = GridLayoutField::create('OrderAdminRight', [
-            // STATIC (Phase 1).
-            $this->panel('OrderAdminCustomer', 'OrderCustomer'),
-            $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky'),
-            $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note'),
-            $this->panel('OrderAdminActions', 'OrderActions'),
-            $this->panel('OrderAdminDocuments', 'OrderDocuments'),
+            $this->customerPanel($mockup),
+            $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky', false, $mockup),
+            $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, $mockup),
+            $this->panel('OrderAdminActions', 'OrderActions', '', false, $mockup),
+            $this->panel('OrderAdminDocuments', 'OrderDocuments', '', false, $mockup),
         ])->setSeparator(false)->setColumns([
             'OrderAdminCustomer' => ['xs' => 12],
             'OrderAdminCheckoutNote' => ['xs' => 12],
@@ -368,23 +440,28 @@ class OrderAdminExtension extends Extension
             'OrderAdminDocuments' => ['xs' => 12],
         ]);
 
-        // 2fr/1fr via the 12-col model (col-8 / col-4, exactly as the v4 mockup renders it: both are a
-        // repeat(12,1fr) grid with the module gutter). `.order-admin` scopes the ported design CSS.
+        // 2fr/1fr via the 12-col model (col-8 / col-4). `.order-admin` scopes the design CSS; on the live
+        // grid the dev-only `oa-dev` flag turns on the per-panel conversion markers (the `.oa-done` pill),
+        // while the frozen Mockup grid is tagged `oa-mockup` and shows none.
+        $wrapperClass = $mockup
+            ? 'order-admin oa-mockup'
+            : 'order-admin' . (Director::isDev() ? ' oa-dev' : '');
+
         return GridLayoutField::create('OrderAdminMain', [$left, $right])
             ->enableFullWidth()
             ->setSeparator(false)
-            ->addExtraClass('order-admin')
+            ->addExtraClass($wrapperClass)
             ->setColumns(['OrderAdminLeft' => ['xs' => 8], 'OrderAdminRight' => ['xs' => 4]]);
     }
 
     /**
      * The side-by-side Shipping | Billing address row (nested 2-col grid, equal height), above Fulfilment.
      */
-    private function buildAddressRow(): GridLayoutField
+    private function buildAddressRow(bool $mockup = false): GridLayoutField
     {
         return GridLayoutField::create('OrderAdminAddresses', [
-            $this->panel('OrderAdminShippingAddress', 'OrderShippingAddress'),
-            $this->panel('OrderAdminBillingAddress', 'OrderBillingAddress'),
+            $this->addressPanel('OrderAdminShippingAddress', 'OrderShippingAddress', 'Shipping', $mockup),
+            $this->addressPanel('OrderAdminBillingAddress', 'OrderBillingAddress', 'Billing', $mockup),
         ])->setSeparator(false)->setEqualHeight()->setColumns([
             'OrderAdminShippingAddress' => ['xs' => 6],
             'OrderAdminBillingAddress' => ['xs' => 6],
@@ -392,22 +469,208 @@ class OrderAdminExtension extends Extension
     }
 
     /**
+     * Dev-only comparison aid: add a `Mockup` tab that renders a FROZEN snapshot of the order screen (the
+     * `Mockup\` template copies taken at the start of Phase 2), through the exact same cms-ui panels, CSS and
+     * icon webfont as the live Main tab, so switching Main <-> Mockup is a true pixel A/B. As each panel is
+     * converted to live data on the Main tab its frozen copy stays put, so the Mockup tab keeps showing the
+     * original design to compare against. Shown only in dev, and ships nothing to a client CMS. Remove this
+     * method (and the `templates/SilverShop/OrderAdmin/Mockup/` copies) once every panel is live.
+     *
+     * The frozen grid is rendered to HTML and dropped in as a {@link LiteralField} (its fields are never
+     * added to the form), and its id / name / for attributes are stripped so the inert copy cannot collide
+     * with the real grid's element ids or post phantom form values.
+     */
+    private function buildMockupTab(FieldList $fields): void
+    {
+        if (!Director::isDev()) {
+            return;
+        }
+
+        $html = (string) $this->buildMainGrid(true)->FieldHolder();
+        $html = preg_replace('/\s(?:id|name|for)="[^"]*"/i', '', $html) ?? $html;
+
+        $fields->addFieldToTab('Root.Mockup', LiteralField::create('OrderAdminMockup', $html));
+
+        $tab = $fields->fieldByName('Root.Mockup');
+        if ($tab instanceof Tab) {
+            $tab->setTitle($this->label('TAB_MOCKUP', 'Mockup'));
+        }
+    }
+
+    /**
      * Build one section card: a cms-ui {@link PanelField} (the `.ss-panel` card shell) whose flush body is
      * a {@link LiteralField} rendering the section template (its own `.ss-panel__head` + body markup, so a
      * panel can later be swapped to its functional form independently). An optional extra class carries the
      * pinned-note callout variants.
+     *
+     * $done marks a panel whose body has been converted from the static port to live order data; it adds
+     * the `oa-done` hook that the dev-only `.oa-done` pill keys off (a tracking aid while Phase 2 is in
+     * progress, see the CSS). Flip it to true for each panel as it is taken live.
+     *
+     * $mockup renders the FROZEN snapshot of the template (the `Mockup\` namespace copy taken at the start
+     * of Phase 2) in place of the live `Includes\` one, for the dev Mockup comparison tab; the done pill is
+     * never drawn there (the mockup is the static reference, not the work surface).
      */
-    private function panel(string $name, string $template, string $extraClass = ''): PanelField
+    private function panel(string $name, string $template, string $extraClass = '', bool $done = false, bool $mockup = false): PanelField
     {
-        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\Includes\\' . $template);
+        $namespace = $mockup ? 'Mockup' : 'Includes';
+        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\' . $namespace . '\\' . $template);
 
-        // Distinct child name — PanelField already names its body composite "{name}Body".
+        // Distinct child name: PanelField already names its body composite "{name}Body".
         $panel = PanelField::create($name, [LiteralField::create($name . 'Content', $html)])->setFlush();
-        if ($extraClass !== '') {
-            $panel->addExtraClass($extraClass);
+
+        $classes = trim($extraClass . ($done && !$mockup ? ' oa-done' : ''));
+        if ($classes !== '') {
+            $panel->addExtraClass($classes);
         }
 
         return $panel;
+    }
+
+    /**
+     * Build a section card around a ready-made {@link FormField} body (a converted, self-rendering panel
+     * component), rather than a template string. $done adds the dev-only `.oa-done` live-marker.
+     */
+    private function panelField(string $name, FormField $body, bool $done = false): PanelField
+    {
+        $panel = PanelField::create($name, [$body])->setFlush();
+        if ($done) {
+            $panel->addExtraClass('oa-done');
+        }
+
+        return $panel;
+    }
+
+    /**
+     * The status-stepper card. LIVE it is the {@link OrderStatusStepperField} component (real status +
+     * lifecycle dates); in the frozen Mockup grid it stays the static `Mockup/OrderStatusStepper` template,
+     * so the dev A/B keeps comparing the live render against the approved static design.
+     */
+    private function stepperPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminStepper', 'OrderStatusStepper', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminStepper',
+            OrderStatusStepperField::create('OrderAdminStepperBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The line-items card. LIVE it is the {@link OrderLineItemsField} component (real items + modifiers +
+     * totals); in the frozen Mockup grid it stays the static `Mockup/OrderLineItems` template.
+     */
+    private function lineItemsPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminLineItems', 'OrderLineItems', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminLineItems',
+            OrderLineItemsField::create('OrderAdminLineItemsBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The payments card. LIVE it is the {@link OrderPaymentsField} component (real Payments() rows + status
+     * badges + the functional summary strip); in the frozen Mockup grid it stays the static `Mockup/OrderPayments`
+     * template.
+     */
+    private function paymentsPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminPayments', 'OrderPayments', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminPayments',
+            OrderPaymentsField::create('OrderAdminPaymentsBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The customer card. LIVE it is the {@link OrderCustomerField} component (real member / email / phone +
+     * stats); in the frozen Mockup grid it stays the static `Mockup/OrderCustomer` template.
+     */
+    private function customerPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminCustomer', 'OrderCustomer', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminCustomer',
+            OrderCustomerField::create('OrderAdminCustomerBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * A shipping or billing address card ($which = 'Shipping' | 'Billing'). LIVE it is the reusable
+     * {@link OrderAddressField} component; in the frozen Mockup grid it stays the static template.
+     */
+    private function addressPanel(string $name, string $template, string $which, bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel($name, $template, '', false, true);
+        }
+
+        $address = OrderAddressField::create($name . 'Body', $this->getOwner(), $which);
+
+        // The PanelField owns the head: icon + title on the left, the Edit action on the right. The address
+        // field renders only the body. (Not flush: the address text wants the normal body padding.)
+        $panel = PanelField::create($name, $address->getHeading(), [$address])
+            ->setIcon($address->getGlyph())
+            ->addExtraClass('oa-done');
+
+        // The clone-on-write edit control (a routed HasOneButtonField, or null when read-only) goes into the
+        // panel's reusable head actions slot: PanelHeaderField holds it as a real child (so the detail-form
+        // route resolves) and the head's flexbox right-aligns + vertically centres it.
+        $edit = $this->addressEditField($name, $which);
+        if ($edit !== null) {
+            $panel->setActionsField($edit);
+        }
+
+        return $panel;
+    }
+
+    /**
+     * The clone-on-write edit control for an address, as a minimal {@link HasOneButtonField} (just the Edit
+     * button + its detail form, routed through {@link OrderAddressItemRequest}), or null when the user cannot
+     * manage orders or there is no address yet. Correcting a placed order's shared / member-default address
+     * snapshots it into a fresh order-owned record (see {@link AddressCloneService}); a cart edits in place.
+     */
+    private function addressEditField(string $name, string $which): ?HasOneButtonField
+    {
+        // $which is the short form ('Shipping' / 'Billing'); the has_one relation + id are the full name.
+        $relation = $which . 'Address';
+
+        $order = $this->getOwner();
+        if (!$order->isInDB() || !$this->canManageOrders() || (int) $order->getField($relation . 'ID') <= 0) {
+            return null;
+        }
+
+        $detailForm = GridFieldDetailForm::create();
+        $detailForm->setItemRequestClass(OrderAddressItemRequest::class);
+
+        $config = GridFieldConfig::create()
+            ->addComponent(GridFieldHasOneButtonRow::create())
+            ->addComponent($detailForm)
+            ->addComponent(
+                GridFieldHasOneEditButton::create('buttons-before-right')
+                    ->setButtonName(_t(OrderAddressField::class . '.EDIT', 'Edit'))
+            );
+
+        $field = HasOneButtonField::create($order, $relation, $name . 'Edit', '', $config, false);
+        $field->addExtraClass('oa-address-edit');
+
+        return $field;
     }
 
     /**
