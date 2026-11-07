@@ -15,7 +15,10 @@ use SilverShop\HasOneField\GridFieldHasOneEditButton;
 use SilverShop\HasOneField\HasOneButtonField;
 use SilverShop\OrderAdmin\Form\OrderAddressField;
 use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
+use SilverShop\OrderAdmin\Form\OrderCheckoutNoteField;
 use SilverShop\OrderAdmin\Form\OrderCustomerField;
+use SilverShop\OrderAdmin\Form\OrderDocumentsField;
+use SilverShop\OrderAdmin\Form\OrderFulfilmentField;
 use SilverShop\OrderAdmin\Form\OrderLineItemsField;
 use SilverShop\OrderAdmin\Form\OrderPaymentsField;
 use SilverShop\OrderAdmin\Form\OrderStatusStepperField;
@@ -412,9 +415,9 @@ class OrderAdminExtension extends Extension
             $this->stepperPanel($mockup),
             $this->lineItemsPanel($mockup),
             $this->paymentsPanel($mockup),
-            // Still static (render their frozen design until converted).
             $this->buildAddressRow($mockup),
-            $this->panel('OrderAdminFulfilment', 'OrderFulfilment', '', false, $mockup),
+            $this->fulfilmentPanel($mockup),
+            // Still static (render their frozen design until converted).
             $this->panel('OrderAdminActivity', 'OrderActivity', '', false, $mockup),
         ])->setSeparator(false)->setColumns([
             'OrderAdminSummary' => ['xs' => 12],
@@ -426,13 +429,17 @@ class OrderAdminExtension extends Extension
             'OrderAdminActivity' => ['xs' => 12],
         ]);
 
-        $right = GridLayoutField::create('OrderAdminRight', [
-            $this->customerPanel($mockup),
-            $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky', false, $mockup),
-            $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, $mockup),
-            $this->panel('OrderAdminActions', 'OrderActions', '', false, $mockup),
-            $this->panel('OrderAdminDocuments', 'OrderDocuments', '', false, $mockup),
-        ])->setSeparator(false)->setColumns([
+        $rightChildren = [$this->customerPanel($mockup)];
+        // The checkout note only appears when the customer actually left one (always in the frozen Mockup).
+        if ($mockup || trim((string) $this->getOwner()->Notes) !== '') {
+            $rightChildren[] = $this->checkoutNotePanel($mockup);
+        }
+        // Still static (render their frozen design until converted).
+        $rightChildren[] = $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, $mockup);
+        $rightChildren[] = $this->panel('OrderAdminActions', 'OrderActions', '', false, $mockup);
+        $rightChildren[] = $this->documentsPanel($mockup);
+
+        $right = GridLayoutField::create('OrderAdminRight', $rightChildren)->setSeparator(false)->setColumns([
             'OrderAdminCustomer' => ['xs' => 12],
             'OrderAdminCheckoutNote' => ['xs' => 12],
             'OrderAdminPinnedNote' => ['xs' => 12],
@@ -607,6 +614,60 @@ class OrderAdminExtension extends Extension
         return $this->panelField(
             'OrderAdminCustomer',
             OrderCustomerField::create('OrderAdminCustomerBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The checkout-note callout. LIVE it is the {@link OrderCheckoutNoteField} component (the customer's own
+     * `Order.Notes` remark); in the frozen Mockup grid it stays the static `Mockup/OrderCheckoutNote`.
+     */
+    private function checkoutNotePanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky', false, true);
+        }
+
+        $panel = $this->panelField(
+            'OrderAdminCheckoutNote',
+            OrderCheckoutNoteField::create('OrderAdminCheckoutNoteBody', $this->getOwner()),
+            true
+        );
+        $panel->addExtraClass('oa-note oa-note--sticky');
+
+        return $panel;
+    }
+
+    /**
+     * The fulfilment panel. LIVE it is the {@link OrderFulfilmentField} component (real Printed / Dispatched +
+     * shipping-labels state); in the frozen Mockup grid it stays the static `Mockup/OrderFulfilment`.
+     */
+    private function fulfilmentPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminFulfilment', 'OrderFulfilment', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminFulfilment',
+            OrderFulfilmentField::create('OrderAdminFulfilmentBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The documents panel. LIVE it is the {@link OrderDocumentsField} component (real invoices / credit memos /
+     * shipping labels); in the frozen Mockup grid it stays the static `Mockup/OrderDocuments`.
+     */
+    private function documentsPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminDocuments', 'OrderDocuments', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminDocuments',
+            OrderDocumentsField::create('OrderAdminDocumentsBody', $this->getOwner()),
             true
         );
     }

@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SilverShop\OrderAdmin\Form;
+
+use SilverShop\Model\Order;
+use SilverStripe\Forms\FormField;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\ORM\FieldType\DBDatetime;
+
+/**
+ * The documents panel (right rail), as a read-only self-rendering {@link FormField} component (same pattern as
+ * {@link OrderPaymentsField}): a compact list of the order's generated documents — invoices + credit memos
+ * (`silvershop-suite/invoicing`) and shipping labels (`silvershop-suite/shipping-labels`), each module
+ * guarded so the panel degrades to an empty state when a module is absent. The "All" head button jumps to the
+ * full Documents tab; the documents themselves are created from the Order-actions panel.
+ */
+class OrderDocumentsField extends FormField
+{
+    protected $schemaDataType = FormField::SCHEMA_DATA_TYPE_STRUCTURAL;
+
+    private Order $order;
+
+    public function __construct(string $name, Order $order)
+    {
+        $this->order = $order;
+        parent::__construct($name);
+    }
+
+    public function Field($properties = [])
+    {
+        return $this->renderWith($this->getTemplates());
+    }
+
+    public function FieldHolder($properties = [])
+    {
+        return $this->Field($properties);
+    }
+
+    public function isReadonly()
+    {
+        return true;
+    }
+
+    public function getHasDocuments(): bool
+    {
+        return $this->getDocuments()->exists();
+    }
+
+    public function getCountLabel(): string
+    {
+        $count = (int) $this->getDocuments()->count();
+        return $count === 0
+            ? _t(self::class . '.NONE_YET', 'none yet')
+            : _t(self::class . '.COUNT', '{count} document|{count} documents', ['count' => $count]);
+    }
+
+    /**
+     * All generated documents for the order, newest first, each with a display label + type + glyph.
+     *
+     * @return ArrayList<ArrayData>
+     */
+    public function getDocuments(): ArrayList
+    {
+        $rows = ArrayList::create();
+
+        // Optional modules: each relation is read via a dynamic method (so there is no hard dependency) and
+        // only when the order actually has it. Invoice / credit memo carry a Number; a label uses its title.
+        $relations = [
+            'Invoices'       => ['key' => 'TYPE_INVOICE',     'default' => 'Invoice',        'glyph' => 'file-text'],
+            'CreditMemos'    => ['key' => 'TYPE_CREDIT_MEMO',  'default' => 'Credit memo',    'glyph' => 'rotate-ccw'],
+            'ShippingLabels' => ['key' => 'TYPE_LABEL',        'default' => 'Shipping label', 'glyph' => 'truck'],
+        ];
+
+        foreach ($relations as $relation => $cfg) {
+            if (!$this->order->getSchema()->hasManyComponent(get_class($this->order), $relation)) {
+                continue;
+            }
+            foreach ($this->order->getComponents($relation) as $document) {
+                $rows->push($this->row(
+                    (string) ($document->Number ?: $document->getTitle()),
+                    _t(self::class . '.' . $cfg['key'], $cfg['default']),
+                    $cfg['glyph'],
+                    $document->dbObject('Created')
+                ));
+            }
+        }
+
+        return $rows->sort('SortTs', 'DESC');
+    }
+
+    public function getOrder(): Order
+    {
+        return $this->order;
+    }
+
+    private function row(string $label, string $type, string $glyph, mixed $created): ArrayData
+    {
+        return ArrayData::create([
+            'Label' => $label,
+            'Type' => $type,
+            'Glyph' => $glyph,
+            'DateNice' => $created instanceof DBDatetime ? $created->Nice() : '',
+            'SortTs' => $created instanceof DBDatetime ? (int) $created->getTimestamp() : 0,
+        ]);
+    }
+}
