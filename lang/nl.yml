@@ -80,6 +80,9 @@ nl:
     UNPIN: 'Bovenaan vastgezet, klik om los te maken'
     EMPTY: 'Nog geen activiteit. Statuswijzigingen en notities die je toevoegt verschijnen hier.'
     TRUNCATED: 'De {shown} meest recente van {total} gebeurtenissen worden getoond.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Vastgezette interne notitie'
+    SYSTEM: 'systeem'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Verzendadres'
     BILLING: 'Factuuradres'

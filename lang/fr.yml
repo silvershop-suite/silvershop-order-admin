@@ -80,6 +80,9 @@ fr:
     UNPIN: 'Épinglée en haut, cliquez pour désépingler'
     EMPTY: 'Aucune activité pour le moment. Les changements de statut et les notes que vous ajoutez apparaîtront ici.'
     TRUNCATED: 'Affichage des {shown} événements les plus récents sur {total}.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Note interne épinglée'
+    SYSTEM: 'système'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Adresse de livraison'
     BILLING: 'Adresse de facturation'

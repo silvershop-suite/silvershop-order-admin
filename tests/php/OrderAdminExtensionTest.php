@@ -12,6 +12,7 @@ use SilverShop\Model\OrderStatusLog;
 use SilverShop\OrderAdmin\Extension\OrderAdminExtension;
 use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
 use SilverStripe\Dev\SapphireTest;
+use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\GridField\GridFieldDetailForm;
@@ -288,6 +289,45 @@ class OrderAdminExtensionTest extends SapphireTest
 
         $saved = Order::get()->byID($order->ID);
         $this->assertSame('Sent', $saved->Status, 'A non-applicable transition is a no-op.');
+    }
+
+    public function testPinnedNotePanelOnlyWhenPinned(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+
+        $this->assertFalse(
+            $this->hasNamedField($order->getCMSFields(), 'OrderAdminPinnedNote'),
+            'No pinned-note panel while nothing is pinned.'
+        );
+
+        $log = OrderStatusLog::create();
+        $log->OrderID = $order->ID;
+        $log->Note = 'Pin me to the rail';
+        $log->Pinned = true;
+        $log->write();
+
+        $this->assertTrue(
+            $this->hasNamedField($order->getCMSFields(), 'OrderAdminPinnedNote'),
+            'The pinned-note panel appears once a status-log entry is pinned.'
+        );
+    }
+
+    /**
+     * Recursively search a field container for a field with the given name (panels are nested in composites).
+     */
+    private function hasNamedField(iterable $fields, string $name): bool
+    {
+        foreach ($fields as $field) {
+            if ($field->getName() === $name) {
+                return true;
+            }
+            if ($field instanceof CompositeField && $this->hasNamedField($field->getChildren(), $name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function testPinnedFieldAddedToStatusLog(): void

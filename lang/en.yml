@@ -80,6 +80,9 @@ en:
     UNPIN: 'Pinned to top, click to unpin'
     EMPTY: 'No activity yet. Status changes and notes you add will appear here.'
     TRUNCATED: 'Showing the {shown} most recent of {total} events.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Pinned internal note'
+    SYSTEM: 'system'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Shipping address'
     BILLING: 'Billing address'

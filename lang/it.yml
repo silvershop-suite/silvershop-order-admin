@@ -80,6 +80,9 @@ it:
     UNPIN: 'Fissata in alto, clicca per rimuovere'
     EMPTY: 'Nessuna attività per ora. Le modifiche di stato e le note che aggiungi appariranno qui.'
     TRUNCATED: 'Visualizzazione dei {shown} eventi più recenti su {total}.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Nota interna fissata'
+    SYSTEM: 'sistema'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Indirizzo di spedizione'
     BILLING: 'Indirizzo di fatturazione'

@@ -22,6 +22,7 @@ use SilverShop\OrderAdmin\Form\OrderDocumentsField;
 use SilverShop\OrderAdmin\Form\OrderFulfilmentField;
 use SilverShop\OrderAdmin\Form\OrderLineItemsField;
 use SilverShop\OrderAdmin\Form\OrderPaymentsField;
+use SilverShop\OrderAdmin\Form\OrderPinnedNoteField;
 use SilverShop\OrderAdmin\Form\OrderStatusStepperField;
 use SilverShop\OrderAdmin\Form\GridField\OrderPaymentActions;
 use SilverStripe\Forms\GridField\GridField;
@@ -523,8 +524,11 @@ class OrderAdminExtension extends Extension
         if ($mockup || trim((string) $this->getOwner()->Notes) !== '') {
             $rightChildren[] = $this->checkoutNotePanel($mockup);
         }
+        // The pinned-note callout only appears when a status-log entry is pinned (always in the frozen Mockup).
+        if ($mockup || $this->hasPinnedNotes()) {
+            $rightChildren[] = $this->pinnedNotePanel($mockup);
+        }
         // Still static (render their frozen design until converted).
-        $rightChildren[] = $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, $mockup);
         $rightChildren[] = $this->panel('OrderAdminActions', 'OrderActions', '', false, $mockup);
         $rightChildren[] = $this->documentsPanel($mockup);
 
@@ -742,6 +746,41 @@ class OrderAdminExtension extends Extension
             OrderFulfilmentField::create('OrderAdminFulfilmentBody', $this->getOwner()),
             true
         );
+    }
+
+    /**
+     * Whether the order has at least one pinned status-log entry (drives whether the pinned-note panel is built).
+     */
+    private function hasPinnedNotes(): bool
+    {
+        $order = $this->getOwner();
+        if (!$order->isInDB()) {
+            return false;
+        }
+
+        return OrderStatusLog::get()
+            ->filter(['OrderID' => (int) $order->ID, 'Pinned' => true])
+            ->exists();
+    }
+
+    /**
+     * The pinned-note callout. LIVE it is the {@link OrderPinnedNoteField} component (the order's pinned
+     * OrderStatusLog entries); in the frozen Mockup grid it stays the static `Mockup/OrderPinnedNote`.
+     */
+    private function pinnedNotePanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, true);
+        }
+
+        $panel = $this->panelField(
+            'OrderAdminPinnedNote',
+            OrderPinnedNoteField::create('OrderAdminPinnedNoteBody', $this->getOwner()),
+            true
+        );
+        $panel->addExtraClass('oa-note');
+
+        return $panel;
     }
 
     /**

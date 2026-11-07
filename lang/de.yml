@@ -80,6 +80,9 @@ de:
     UNPIN: 'Oben angeheftet, zum Lösen klicken'
     EMPTY: 'Noch keine Aktivität. Statusänderungen und von Ihnen hinzugefügte Notizen erscheinen hier.'
     TRUNCATED: 'Die {shown} neuesten von {total} Ereignissen werden angezeigt.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Angeheftete interne Notiz'
+    SYSTEM: 'System'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Lieferadresse'
     BILLING: 'Rechnungsadresse'

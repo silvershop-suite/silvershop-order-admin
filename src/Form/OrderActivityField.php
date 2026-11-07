@@ -103,7 +103,7 @@ class OrderActivityField extends FormField
         $rows = ArrayList::create();
 
         $logs = $this->logs()
-            ->sort('"Pinned" DESC, "Created" DESC')
+            ->sort('"Pinned" DESC, "Created" DESC, "ID" DESC')
             ->limit(self::DISPLAY_LIMIT);
 
         foreach ($logs as $log) {

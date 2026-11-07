@@ -80,6 +80,9 @@ es:
     UNPIN: 'Fijada arriba, haz clic para desfijar'
     EMPTY: 'Aún no hay actividad. Los cambios de estado y las notas que añadas aparecerán aquí.'
     TRUNCATED: 'Mostrando los {shown} eventos más recientes de {total}.'
+  'SilverShop\OrderAdmin\Form\OrderPinnedNoteField':
+    DEFAULT_TITLE: 'Nota interna fijada'
+    SYSTEM: 'sistema'
   'SilverShop\OrderAdmin\Form\OrderAddressField':
     SHIPPING: 'Dirección de envío'
     BILLING: 'Dirección de facturación'
