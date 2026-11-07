@@ -12,6 +12,10 @@ SilverShop\Model\Order:
   extensions:
     - SilverShop\OrderAdmin\Extension\OrderAdminExtension
 
+SilverShop\Model\OrderStatusLog:
+  extensions:
+    - SilverShop\OrderAdmin\Extension\OrderStatusLogExtension
+
 SilverStripe\Admin\LeftAndMain:
   extensions:
     - SilverShop\OrderAdmin\Extension\OrderAdminLeftAndMainExtension

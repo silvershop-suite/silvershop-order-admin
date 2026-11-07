@@ -13,6 +13,7 @@ use SilverShop\Model\OrderStatusLog;
 use SilverShop\HasOneField\GridFieldHasOneButtonRow;
 use SilverShop\HasOneField\GridFieldHasOneEditButton;
 use SilverShop\HasOneField\HasOneButtonField;
+use SilverShop\OrderAdmin\Form\OrderActivityField;
 use SilverShop\OrderAdmin\Form\OrderAddressField;
 use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
 use SilverShop\OrderAdmin\Form\OrderCheckoutNoteField;
@@ -33,6 +34,7 @@ use SilverShop\Page\AccountPage;
 use SilverShop\Page\CheckoutPage;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Extension;
+use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\LiteralField;
@@ -193,6 +195,18 @@ class OrderAdminExtension extends Extension
             $cancel->setConfirmation($this->label('CONFIRM_CANCEL', 'Cancel this order? Its status will be set to “Admin cancelled”.'));
             $actions->push($cancel);
         }
+
+        // The Activity panel's composer + pin buttons post through cms-actions' doCustomAction router, which
+        // only authorises actions it finds in getCMSActions() (findAction() recurses into composites). These
+        // two live inside a hidden holder — they are rendered as real buttons INSIDE the Activity panel, not
+        // in the toolbar; order-admin.js submits those .oa-submit buttons. The holder is display:none'd.
+        $inPanel = CompositeField::create(
+            $this->statusAction('doOrderAdminAddNote', $this->label('ACTION_ADD_NOTE', 'Add note'), 'plus'),
+            $this->statusAction('doOrderAdminTogglePin', $this->label('ACTION_TOGGLE_PIN', 'Pin note'), 'pin')
+        );
+        $inPanel->setName('OrderAdminInPanelActions');
+        $inPanel->addExtraClass('oa-registered-action');
+        $actions->push($inPanel);
     }
 
     private function statusAction(string $name, string $title, string $icon): CustomAction
@@ -239,6 +253,82 @@ class OrderAdminExtension extends Extension
     public function doOrderAdminCancel($data = null, $form = null, $controller = null): string
     {
         return $this->guardedTransition(['Unpaid', 'Paid', 'Processing', 'Sent', 'Complete'], 'AdminCancelled', null);
+    }
+
+    /* =====================================================================
+     * Activity-panel in-panel actions (posted from the Activity feed through
+     * cms-actions' doCustomAction router; each re-checks the permission).
+     * ===================================================================== */
+
+    /**
+     * Add a timeline note from the Activity composer (action_doCustomAction[doOrderAdminAddNote]); the text +
+     * visibility come from the composer inputs (OrderAdminNewNote / OrderAdminNoteVisible). Writes an
+     * {@link OrderStatusLog} authored by the current member; the form re-renders with the new entry.
+     *
+     * @param array<string, mixed>|null $data
+     */
+    public function doOrderAdminAddNote($data = null, $form = null, $controller = null): string
+    {
+        $order = $this->getOwner();
+        if (!$this->canManageOrders()) {
+            return $this->label('DENIED', 'You do not have permission to change this order\'s status.');
+        }
+        if (!$order->isInDB()) {
+            return $this->label('NOTE_NO_ORDER', 'Save the order before adding a note.');
+        }
+
+        $text = trim((string) (is_array($data) ? ($data['OrderAdminNewNote'] ?? '') : ''));
+        if ($text === '') {
+            return $this->label('NOTE_EMPTY', 'Type a note before adding it.');
+        }
+
+        $visible = (string) (is_array($data) ? ($data['OrderAdminNoteVisible'] ?? 'private') : 'private') === 'customer';
+        $member = Security::getCurrentUser();
+
+        $log = OrderStatusLog::create();
+        $log->setField('OrderID', $order->ID);
+        $log->setField('Title', $visible
+            ? $this->label('NOTE_TITLE_CUSTOMER', 'Customer note')
+            : $this->label('NOTE_TITLE_PRIVATE', 'Private note'));
+        $log->setField('Note', $text);
+        $log->setField('VisibleToCustomer', $visible);
+        $log->setField('SentToCustomer', false);
+        $log->setField('Pinned', false);
+        if ($member) {
+            $log->setField('AuthorID', $member->ID);
+        }
+        $log->write();
+
+        return $this->label('NOTE_ADDED', 'Note added to the order activity.');
+    }
+
+    /**
+     * Toggle the pinned flag on one of this order's {@link OrderStatusLog} entries, from the Activity feed's
+     * per-entry pin button. The target log id rides in the hidden `OrderAdminPinId` field (order-admin.js sets
+     * it on click) because the admin's submit does not reliably pass a button's own value attribute.
+     * Permission-gated and ownership-checked; the form re-renders with the entry re-sorted.
+     *
+     * @param array<string, mixed>|null $data
+     */
+    public function doOrderAdminTogglePin($data = null, $form = null, $controller = null): string
+    {
+        $order = $this->getOwner();
+        if (!$this->canManageOrders()) {
+            return $this->label('DENIED', 'You do not have permission to change this order\'s status.');
+        }
+
+        $id = (int) (is_array($data) ? ($data['OrderAdminPinId'] ?? 0) : 0);
+        $log = $id > 0 ? OrderStatusLog::get()->byID($id) : null;
+        if (!$log || (int) $log->OrderID !== (int) $order->ID) {
+            return $this->label('PIN_NOT_FOUND', 'That activity entry could not be found on this order.');
+        }
+
+        $log->setField('Pinned', !$log->Pinned);
+        $log->write();
+
+        return $log->Pinned
+            ? $this->label('PINNED', 'Note pinned to the top.')
+            : $this->label('UNPINNED', 'Note unpinned.');
     }
 
     /**
@@ -417,8 +507,7 @@ class OrderAdminExtension extends Extension
             $this->paymentsPanel($mockup),
             $this->buildAddressRow($mockup),
             $this->fulfilmentPanel($mockup),
-            // Still static (render their frozen design until converted).
-            $this->panel('OrderAdminActivity', 'OrderActivity', '', false, $mockup),
+            $this->activityPanel($mockup),
         ])->setSeparator(false)->setColumns([
             'OrderAdminSummary' => ['xs' => 12],
             'OrderAdminStepper' => ['xs' => 12],
@@ -651,6 +740,23 @@ class OrderAdminExtension extends Extension
         return $this->panelField(
             'OrderAdminFulfilment',
             OrderFulfilmentField::create('OrderAdminFulfilmentBody', $this->getOwner()),
+            true
+        );
+    }
+
+    /**
+     * The activity panel. LIVE it is the {@link OrderActivityField} component (the order's real OrderStatusLog
+     * feed + note composer + per-entry pin); in the frozen Mockup grid it stays the static `Mockup/OrderActivity`.
+     */
+    private function activityPanel(bool $mockup): PanelField
+    {
+        if ($mockup) {
+            return $this->panel('OrderAdminActivity', 'OrderActivity', '', false, true);
+        }
+
+        return $this->panelField(
+            'OrderAdminActivity',
+            OrderActivityField::create('OrderAdminActivityBody', $this->getOwner()),
             true
         );
     }

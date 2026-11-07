@@ -11,6 +11,11 @@
  * `<i class="ss-icon ss-icon-{name}">`, so v4's SVG width/height sizing is ported here as font-size.
  */
 
+/* The Activity panel's in-panel actions (Add note / pin) are registered as hidden CMS actions so
+ * cms-actions' doCustomAction router authorises them; the real buttons live in the panel. This holder
+ * sits in the action toolbar (outside .order-admin), so the rule is intentionally unscoped. */
+.oa-registered-action { display: none !important; }
+
 /* ------------------------------------------------------------------ *
  * Tokens v4 uses beyond cms-ui's set (cms-ui already defines --ss-gutter / --ss-panel-* / --ss-badge-*).
  * ------------------------------------------------------------------ */

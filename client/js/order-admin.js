@@ -132,5 +132,27 @@
                 this.closest('.ssoa-paysummary').toggleClass('is-collapsed');
             }
         });
+
+        // --- In-panel Activity actions (Add note / pin) --------------------------------------------
+        // The Activity composer's "Add note" and each entry's pin are real submit buttons named
+        // action_doCustomAction[...], but they live in the form BODY, not the action toolbar, so the
+        // admin's own clicked-button tracking does not pick them up. Prevent the native submit and
+        // re-trigger it passing the clicked button (exactly how cms-actions routes its gridfieldsaveall
+        // button): the admin then serialises the form WITH this button's name/value, cms-actions'
+        // doCustomAction forwards to the record handler, and the edit form re-renders with the new feed.
+        $('.order-admin button.oa-submit').entwine({
+            onclick: function (e) {
+                e.preventDefault();
+                var form = this.parents('form');
+                // A pin button targets a specific log entry. The admin's submit does not reliably carry a
+                // <button>'s value attribute, so stash the target id in the always-submitted hidden field
+                // (OrderAdminPinId) which the doOrderAdminTogglePin handler reads.
+                var pinId = this.attr('data-oa-pin-id');
+                if (typeof pinId !== 'undefined' && pinId !== false && pinId !== '') {
+                    form.find('input[name="OrderAdminPinId"]').val(pinId);
+                }
+                form.trigger('submit', [this]);
+            }
+        });
     });
 })(window);

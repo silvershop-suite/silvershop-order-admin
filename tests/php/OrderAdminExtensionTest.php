@@ -290,6 +290,130 @@ class OrderAdminExtensionTest extends SapphireTest
         $this->assertSame('Sent', $saved->Status, 'A non-applicable transition is a no-op.');
     }
 
+    public function testPinnedFieldAddedToStatusLog(): void
+    {
+        // The OrderStatusLogExtension adds a Pinned flag the Activity feed toggles.
+        $this->assertTrue(
+            OrderStatusLog::has_extension(\SilverShop\OrderAdmin\Extension\OrderStatusLogExtension::class),
+            'OrderStatusLogExtension is applied.'
+        );
+
+        $order = $this->makeOrder();
+        $log = OrderStatusLog::create();
+        $log->OrderID = $order->ID;
+        $log->Pinned = true;
+        $log->write();
+
+        $this->assertTrue((bool) OrderStatusLog::get()->byID($log->ID)->Pinned, 'Pinned persists.');
+    }
+
+    public function testAddNoteWritesPrivateLogAuthoredByMember(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $memberId = (int) \SilverStripe\Security\Security::getCurrentUser()->ID;
+        $order = $this->makeOrder();
+
+        $message = $order->doOrderAdminAddNote([
+            'OrderAdminNewNote' => 'Hold until the 17th.',
+            'OrderAdminNoteVisible' => 'private',
+        ]);
+        $this->assertIsString($message);
+
+        $log = OrderStatusLog::get()->filter('OrderID', $order->ID)->sort('ID', 'DESC')->first();
+        $this->assertInstanceOf(OrderStatusLog::class, $log);
+        $this->assertSame('Hold until the 17th.', (string) $log->Note);
+        $this->assertFalse((bool) $log->VisibleToCustomer, 'A private note is not customer-visible.');
+        $this->assertFalse((bool) $log->SentToCustomer, 'A note never emails the customer.');
+        $this->assertFalse((bool) $log->Pinned, 'A new note is not pinned.');
+        $this->assertSame($memberId, (int) $log->AuthorID, 'The note is authored by the current member.');
+    }
+
+    public function testAddNoteCustomerVisible(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+
+        $order->doOrderAdminAddNote(['OrderAdminNewNote' => 'Thanks for your order!', 'OrderAdminNoteVisible' => 'customer']);
+
+        $log = OrderStatusLog::get()->filter('OrderID', $order->ID)->sort('ID', 'DESC')->first();
+        $this->assertTrue((bool) $log->VisibleToCustomer, 'A customer note is flagged visible.');
+        $this->assertFalse((bool) $log->SentToCustomer, 'Marking visible does not email the customer.');
+    }
+
+    public function testAddNoteEmptyIsNoOp(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+        $before = OrderStatusLog::get()->filter('OrderID', $order->ID)->count();
+
+        $message = $order->doOrderAdminAddNote(['OrderAdminNewNote' => '   ']);
+
+        $this->assertIsString($message);
+        $this->assertSame($before, OrderStatusLog::get()->filter('OrderID', $order->ID)->count(), 'An empty note writes nothing.');
+    }
+
+    public function testAddNoteRequiresPermission(): void
+    {
+        $plain = Member::create();
+        $plain->Email = 'nonote@example.test';
+        $plain->write();
+        $this->logInAs($plain);
+
+        $order = $this->makeOrder();
+        $order->doOrderAdminAddNote(['OrderAdminNewNote' => 'Sneaky.']);
+
+        $this->assertSame(0, OrderStatusLog::get()->filter(['OrderID' => $order->ID, 'Note' => 'Sneaky.'])->count(), 'No note without permission.');
+    }
+
+    public function testTogglePinFlipsFlagForOwnLog(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+
+        $log = OrderStatusLog::create();
+        $log->OrderID = $order->ID;
+        $log->Note = 'Pin me';
+        $log->write();
+
+        $order->doOrderAdminTogglePin(['OrderAdminPinId' => $log->ID]);
+        $this->assertTrue((bool) OrderStatusLog::get()->byID($log->ID)->Pinned, 'First toggle pins.');
+
+        $order->doOrderAdminTogglePin(['OrderAdminPinId' => $log->ID]);
+        $this->assertFalse((bool) OrderStatusLog::get()->byID($log->ID)->Pinned, 'Second toggle unpins.');
+    }
+
+    public function testTogglePinRejectsForeignLog(): void
+    {
+        $this->logInWithPermission('SHOP_MANAGE_ORDERS');
+        $order = $this->makeOrder();
+        $other = $this->makeOrder();
+
+        $log = OrderStatusLog::create();
+        $log->OrderID = $other->ID;
+        $log->write();
+
+        $order->doOrderAdminTogglePin(['OrderAdminPinId' => $log->ID]);
+
+        $this->assertFalse((bool) OrderStatusLog::get()->byID($log->ID)->Pinned, 'A log on another order is not toggled.');
+    }
+
+    public function testTogglePinRequiresPermission(): void
+    {
+        $order = $this->makeOrder();
+        $log = OrderStatusLog::create();
+        $log->OrderID = $order->ID;
+        $log->write();
+
+        $plain = Member::create();
+        $plain->Email = 'nopin@example.test';
+        $plain->write();
+        $this->logInAs($plain);
+
+        $order->doOrderAdminTogglePin(['OrderAdminPinId' => $log->ID]);
+
+        $this->assertFalse((bool) OrderStatusLog::get()->byID($log->ID)->Pinned, 'No pin without permission.');
+    }
+
     public function testAddressEditFieldWiredForManager(): void
     {
         $this->logInWithPermission('SHOP_MANAGE_ORDERS');
