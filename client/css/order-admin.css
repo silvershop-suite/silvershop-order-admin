@@ -215,9 +215,13 @@
 .order-admin .oa-setstatus .btn { flex: none; }
 
 /* documents list */
+.order-admin .oa-doclist li { list-style: none; }
 .order-admin .oa-doc { display: flex; align-items: flex-start; gap: .6em; padding: .6em 1.15em; color: var(--bs-body-color, #43536d); text-decoration: none; border-top: 1px solid var(--ss-divider); }
-.order-admin .oa-doc:first-child { border-top: 0; }
+.order-admin .oa-doclist li:first-child .oa-doc { border-top: 0; }
+.order-admin a.oa-doc:hover { background: rgba(67, 83, 109, .045); text-decoration: none; }
 .order-admin .oa-doc > .ss-icon { color: var(--ss-muted); margin-top: .2em; }
+.order-admin .oa-doc__go { margin-left: auto; align-self: center; color: var(--ss-muted); opacity: .35; font-size: .95em; transition: opacity .12s ease; }
+.order-admin a.oa-doc:hover .oa-doc__go, .order-admin a.oa-doc:focus-visible .oa-doc__go { opacity: 1; }
 .order-admin .oa-doc__main { flex: 1; min-width: 0; }
 .order-admin .oa-doc__title { color: var(--ss-ink-strong); display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
 .order-admin .oa-doc__sub { color: var(--ss-muted); font-size: .846em; line-height: 1.35; }

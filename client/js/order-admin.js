@@ -52,6 +52,24 @@
         }
     }, true);
 
+    // --- Open a document in a new tab -----------------------------------------------------------------
+    // A Documents-panel row (a.oa-doc) opens the document's CMS edit page with the Preview tab (…#Root_Preview)
+    // in a new tab. Two admin behaviours fight this: (1) the admin's own JS rewrites the *href* of any
+    // #Root_-containing link to "<currentURL>#Root_" (it treats it as a tab deep-link on the CURRENT form), so
+    // we keep the real destination in data-oa-doc-href, which it does not touch; (2) left to the admin a click
+    // would be hijacked as that tab switch. We bind on WINDOW in the capture phase (before the admin's handlers),
+    // stopImmediatePropagation to suppress them, and window.open the pristine URL in a fresh tab that honours
+    // #Root_Preview.
+    global.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('a.oa-doc[data-oa-doc-href]');
+        if (!link) {
+            return;
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        global.open(link.getAttribute('data-oa-doc-href'), '_blank', 'noopener');
+    }, true);
+
     var $ = global.jQuery;
     if (!$ || !$.entwine) {
         return;

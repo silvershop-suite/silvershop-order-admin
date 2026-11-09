@@ -198,6 +198,7 @@ nl:
     PRINTED: 'Afgedrukt'
     NOT_PRINTED: 'niet afgedrukt'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
+    VIEW: 'Document bekijken'
     TITLE: 'Documenten'
     ALL: 'Alle'
     COUNT: '{count} document|{count} documenten'

@@ -8,6 +8,7 @@ use SilverShop\Model\Order;
 use SilverStripe\Forms\FormField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBDatetime;
 
 /**
@@ -68,10 +69,12 @@ class OrderDocumentsField extends FormField
 
         // Optional modules: each relation is read via a dynamic method (so there is no hard dependency) and
         // only when the order actually has it. Invoice / credit memo carry a Number; a label uses its title.
+        // `tab` is the document edit form's preview tab (the PDF in an iframe) — invoices/credit memos use
+        // Root.Preview, shipping labels use Root.LabelPreview.
         $relations = [
-            'Invoices'       => ['key' => 'TYPE_INVOICE',     'default' => 'Invoice',        'glyph' => 'file-text'],
-            'CreditMemos'    => ['key' => 'TYPE_CREDIT_MEMO',  'default' => 'Credit memo',    'glyph' => 'rotate-ccw'],
-            'ShippingLabels' => ['key' => 'TYPE_LABEL',        'default' => 'Shipping label', 'glyph' => 'truck'],
+            'Invoices'       => ['key' => 'TYPE_INVOICE',     'default' => 'Invoice',        'glyph' => 'file-text',  'tab' => 'Preview'],
+            'CreditMemos'    => ['key' => 'TYPE_CREDIT_MEMO',  'default' => 'Credit memo',    'glyph' => 'rotate-ccw', 'tab' => 'Preview'],
+            'ShippingLabels' => ['key' => 'TYPE_LABEL',        'default' => 'Shipping label', 'glyph' => 'truck',      'tab' => 'LabelPreview'],
         ];
 
         foreach ($relations as $relation => $cfg) {
@@ -83,7 +86,8 @@ class OrderDocumentsField extends FormField
                     (string) ($document->Number ?: $document->getTitle()),
                     _t(self::class . '.' . $cfg['key'], $cfg['default']),
                     $cfg['glyph'],
-                    $document->dbObject('Created')
+                    $document->dbObject('Created'),
+                    $this->documentHref($relation, $cfg, $document)
                 ));
             }
         }
@@ -91,12 +95,36 @@ class OrderDocumentsField extends FormField
         return $rows->sort('SortTs', 'DESC');
     }
 
+    /**
+     * The view URL for one document row: the document's edit form INSIDE the order's own Documents GridField
+     * (so it opens nested under the order), with its preview tab active (`#Root_<tab>`) — the rendered PDF in an
+     * iframe. `gridState …{"Readonly":false}` makes the detail form editable so the preview renders. The URL is
+     * root-relative on purpose: it resolves against the host regardless of the admin's <base href>, and — unlike
+     * a bare "#tab" — is not touched by SSViewer's hash-link rewriting. order-admin.js opens it in a new tab.
+     */
+    private function documentHref(string $relation, array $cfg, DataObject $document): string
+    {
+        $orderClass = str_replace('\\', '-', get_class($this->order));
+
+        return sprintf(
+            '/admin/orders/%s/EditForm/field/%s/item/%d/ItemEditForm/field/%s/item/%d/edit?gridState-%s-1=%s#Root_%s',
+            $orderClass,
+            $orderClass,
+            (int) $this->order->ID,
+            $relation,
+            (int) $document->ID,
+            $relation,
+            rawurlencode('{"Readonly":false}'),
+            $cfg['tab']
+        );
+    }
+
     public function getOrder(): Order
     {
         return $this->order;
     }
 
-    private function row(string $label, string $type, string $glyph, mixed $created): ArrayData
+    private function row(string $label, string $type, string $glyph, mixed $created, string $href): ArrayData
     {
         return ArrayData::create([
             'Label' => $label,
@@ -104,6 +132,7 @@ class OrderDocumentsField extends FormField
             'Glyph' => $glyph,
             'DateNice' => $created instanceof DBDatetime ? $created->Nice() : '',
             'SortTs' => $created instanceof DBDatetime ? (int) $created->getTimestamp() : 0,
+            'Href' => $href,
         ]);
     }
 }

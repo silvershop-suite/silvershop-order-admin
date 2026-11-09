@@ -15,12 +15,15 @@
     <% if $HasDocuments %>
     <ul class="oa-doclist">
         <% loop $Documents %>
-        <li class="oa-doc">
-            <i class="ss-icon ss-icon-$Glyph"></i>
-            <span class="oa-doc__main">
-                <span class="oa-doc__title oa-ref-mono">$Label</span>
-                <span class="oa-doc__sub">$Type &middot; $DateNice</span>
-            </span>
+        <li>
+            <a class="oa-doc" href="$Href" data-oa-doc-href="$Href" target="_blank" rel="noopener" title="<%t SilverShop\OrderAdmin\Form\OrderDocumentsField.VIEW "View document" %>">
+                <i class="ss-icon ss-icon-$Glyph"></i>
+                <span class="oa-doc__main">
+                    <span class="oa-doc__title oa-ref-mono">$Label</span>
+                    <span class="oa-doc__sub">$Type &middot; $DateNice</span>
+                </span>
+                <i class="ss-icon ss-icon-external-link oa-doc__go"></i>
+            </a>
         </li>
         <% end_loop %>
     </ul>

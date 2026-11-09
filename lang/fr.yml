@@ -198,6 +198,7 @@ fr:
     PRINTED: 'Imprimé'
     NOT_PRINTED: 'non imprimé'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
+    VIEW: 'Voir le document'
     TITLE: 'Documents'
     ALL: 'Tous'
     COUNT: '{count} document|{count} documents'
