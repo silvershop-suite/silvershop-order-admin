@@ -13,67 +13,45 @@ class OrderPinnedNoteFieldTest extends SapphireTest
 {
     protected $usesDatabase = true;
 
-    public function testEmptyWhenNothingPinned(): void
+    public function testRendersTheSingleNote(): void
     {
-        $order = $this->makeOrder();
-        // An unpinned log must not surface here.
-        $this->log($order, 'Not pinned', false);
+        $log = $this->log('Hold until the 20th', 'Important note', false);
+        $field = OrderPinnedNoteField::create('Pinned', $log);
 
-        $field = OrderPinnedNoteField::create('Pinned', $order);
-        $this->assertFalse($field->getHasPinned());
-        $this->assertCount(0, $field->getPinnedNotes());
-    }
-
-    public function testListsPinnedNotesNewestFirst(): void
-    {
-        $order = $this->makeOrder();
-        $this->log($order, 'Older pinned', true);
-        $this->log($order, 'Newer pinned', true);
-        $this->log($order, 'Unpinned', false);
-
-        $field = OrderPinnedNoteField::create('Pinned', $order);
-        $notes = $field->getPinnedNotes();
-
-        $this->assertTrue($field->getHasPinned());
-        $this->assertCount(2, $notes, 'Only the pinned entries are listed.');
-        $this->assertSame('Newer pinned', (string) $notes->first()->Text, 'Newest pinned first.');
+        $this->assertSame('Important note', $field->getNoteTitle());
+        $this->assertSame('Hold until the 20th', $field->getText());
+        $this->assertTrue($field->getHasText());
 
         $html = (string) $field->Field();
-        $this->assertStringContainsString('Newer pinned', $html);
-        $this->assertStringContainsString('Older pinned', $html);
-        $this->assertStringNotContainsString('Unpinned', $html);
+        $this->assertStringContainsString('Hold until the 20th', $html);
+        $this->assertStringContainsString('Important note', $html);
     }
 
     public function testGlyphReflectsVisibility(): void
     {
-        $order = $this->makeOrder();
-        $customer = $this->log($order, 'Visible pin', true);
-        $customer->VisibleToCustomer = true;
-        $customer->write();
+        $private = OrderPinnedNoteField::create('P', $this->log('x', 'n', false));
+        $this->assertSame('lock', $private->getGlyph());
+        $this->assertFalse($private->getVisibleToCustomer());
 
-        $note = OrderPinnedNoteField::create('Pinned', $order)->getPinnedNotes()->first();
-        $this->assertSame('eye', $note->Glyph, 'A customer-visible pinned note uses the eye glyph.');
-        $this->assertTrue((bool) $note->VisibleToCustomer);
+        $customer = OrderPinnedNoteField::create('P', $this->log('x', 'n', true));
+        $this->assertSame('eye', $customer->getGlyph());
+        $this->assertTrue($customer->getVisibleToCustomer());
     }
 
-    private function log(Order $order, string $note, bool $pinned): OrderStatusLog
-    {
-        $log = OrderStatusLog::create();
-        $log->OrderID = $order->ID;
-        $log->Title = 'Pinned internal note';
-        $log->Note = $note;
-        $log->Pinned = $pinned;
-        $log->write();
-
-        return $log;
-    }
-
-    private function makeOrder(): Order
+    private function log(string $note, string $title, bool $visible): OrderStatusLog
     {
         $order = Order::create();
         $order->Status = 'Processing';
         $order->write();
 
-        return $order;
+        $log = OrderStatusLog::create();
+        $log->OrderID = $order->ID;
+        $log->Title = $title;
+        $log->Note = $note;
+        $log->Pinned = true;
+        $log->VisibleToCustomer = $visible;
+        $log->write();
+
+        return $log;
     }
 }

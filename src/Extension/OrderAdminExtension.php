@@ -42,6 +42,7 @@ use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
+use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
@@ -548,28 +549,39 @@ class OrderAdminExtension extends Extension
             'OrderAdminActivity' => ['xs' => 12],
         ]);
 
+        // The right rail is a single full-width column; its children (including the per-note pinned panels,
+        // whose names are dynamic) collect their span as they are added.
         $rightChildren = [$this->customerPanel($mockup)];
+        $rightColumns = ['OrderAdminCustomer' => ['xs' => 12]];
+
         // The checkout note only appears when the customer actually left one (always in the frozen Mockup).
         if ($mockup || trim((string) $this->getOwner()->Notes) !== '') {
             $rightChildren[] = $this->checkoutNotePanel($mockup);
+            $rightColumns['OrderAdminCheckoutNote'] = ['xs' => 12];
         }
-        // The pinned-note callout only appears when a status-log entry is pinned (always in the frozen Mockup).
-        if ($mockup || $this->hasPinnedNotes()) {
-            $rightChildren[] = $this->pinnedNotePanel($mockup);
+        // Each pinned status-log entry gets its OWN callout panel (the frozen Mockup keeps its single static one).
+        if ($mockup) {
+            $rightChildren[] = $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, true);
+            $rightColumns['OrderAdminPinnedNote'] = ['xs' => 12];
+        } else {
+            foreach ($this->pinnedLogs() as $log) {
+                /** @var OrderStatusLog $log */
+                $panel = $this->pinnedNotePanelFor($log);
+                $rightChildren[] = $panel;
+                $rightColumns[$panel->getName()] = ['xs' => 12];
+            }
         }
         // The Order-actions panel is action-only, so it is shown to managers (always in the frozen Mockup).
         if ($mockup || $this->canManageOrders()) {
             $rightChildren[] = $this->actionsPanel($mockup);
+            $rightColumns['OrderAdminActions'] = ['xs' => 12];
         }
         $rightChildren[] = $this->documentsPanel($mockup);
+        $rightColumns['OrderAdminDocuments'] = ['xs' => 12];
 
-        $right = GridLayoutField::create('OrderAdminRight', $rightChildren)->setSeparator(false)->setColumns([
-            'OrderAdminCustomer' => ['xs' => 12],
-            'OrderAdminCheckoutNote' => ['xs' => 12],
-            'OrderAdminPinnedNote' => ['xs' => 12],
-            'OrderAdminActions' => ['xs' => 12],
-            'OrderAdminDocuments' => ['xs' => 12],
-        ]);
+        $right = GridLayoutField::create('OrderAdminRight', $rightChildren)
+            ->setSeparator(false)
+            ->setColumns($rightColumns);
 
         // 2fr/1fr via the 12-col model (col-8 / col-4). `.order-admin` scopes the design CSS; on the live
         // grid the dev-only `oa-dev` flag turns on the per-panel conversion markers (the `.oa-done` pill),
@@ -780,33 +792,27 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * Whether the order has at least one pinned status-log entry (drives whether the pinned-note panel is built).
+     * The order's pinned status-log entries, newest first — each is rendered in its own callout panel. Empty
+     * for an unsaved order (OrderID 0 matches nothing).
+     *
+     * @return DataList
      */
-    private function hasPinnedNotes(): bool
+    private function pinnedLogs(): DataList
     {
-        $order = $this->getOwner();
-        if (!$order->isInDB()) {
-            return false;
-        }
-
         return OrderStatusLog::get()
-            ->filter(['OrderID' => (int) $order->ID, 'Pinned' => true])
-            ->exists();
+            ->filter(['OrderID' => (int) $this->getOwner()->ID, 'Pinned' => true])
+            ->sort('"Created" DESC, "ID" DESC');
     }
 
     /**
-     * The pinned-note callout. LIVE it is the {@link OrderPinnedNoteField} component (the order's pinned
-     * OrderStatusLog entries); in the frozen Mockup grid it stays the static `Mockup/OrderPinnedNote`.
+     * One pinned-note callout panel for a single pinned status-log entry (live), uniquely named by the log id
+     * so each pinned note stands as its own panel. Mockup keeps the single static `Mockup/OrderPinnedNote`.
      */
-    private function pinnedNotePanel(bool $mockup): PanelField
+    private function pinnedNotePanelFor(OrderStatusLog $log): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, true);
-        }
-
         $panel = $this->panelField(
-            'OrderAdminPinnedNote',
-            OrderPinnedNoteField::create('OrderAdminPinnedNoteBody', $this->getOwner()),
+            'OrderAdminPinnedNote' . (int) $log->ID,
+            OrderPinnedNoteField::create('OrderAdminPinnedNoteBody' . (int) $log->ID, $log),
             true
         );
         $panel->addExtraClass('oa-note');

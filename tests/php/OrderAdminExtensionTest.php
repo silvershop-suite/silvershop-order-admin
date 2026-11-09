@@ -328,26 +328,56 @@ class OrderAdminExtensionTest extends SapphireTest
         $this->assertSame('Processing', (string) Order::get()->byID($order->ID)->Status, 'No status change without permission.');
     }
 
-    public function testPinnedNotePanelOnlyWhenPinned(): void
+    public function testEachPinnedNoteGetsItsOwnPanel(): void
     {
         $this->logInWithPermission('SHOP_MANAGE_ORDERS');
         $order = $this->makeOrder();
 
         $this->assertFalse(
-            $this->hasNamedField($order->getCMSFields(), 'OrderAdminPinnedNote'),
+            $this->hasNamedFieldPrefixed($order->getCMSFields(), 'OrderAdminPinnedNote'),
             'No pinned-note panel while nothing is pinned.'
         );
 
+        $first = $this->pinnedLog($order, 'First pinned');
+        $second = $this->pinnedLog($order, 'Second pinned');
+
+        $fields = $order->getCMSFields();
+        $this->assertTrue(
+            $this->hasNamedField($fields, 'OrderAdminPinnedNote' . $first->ID),
+            'The first pinned note has its own panel.'
+        );
+        $this->assertTrue(
+            $this->hasNamedField($fields, 'OrderAdminPinnedNote' . $second->ID),
+            'The second pinned note has its own separate panel.'
+        );
+    }
+
+    private function pinnedLog(Order $order, string $note): OrderStatusLog
+    {
         $log = OrderStatusLog::create();
         $log->OrderID = $order->ID;
-        $log->Note = 'Pin me to the rail';
+        $log->Note = $note;
         $log->Pinned = true;
         $log->write();
 
-        $this->assertTrue(
-            $this->hasNamedField($order->getCMSFields(), 'OrderAdminPinnedNote'),
-            'The pinned-note panel appears once a status-log entry is pinned.'
-        );
+        return $log;
+    }
+
+    /**
+     * Whether any field's name starts with the given prefix (the per-note pinned panels are named by log id).
+     */
+    private function hasNamedFieldPrefixed(iterable $fields, string $prefix): bool
+    {
+        foreach ($fields as $field) {
+            if (str_starts_with((string) $field->getName(), $prefix)) {
+                return true;
+            }
+            if ($field instanceof CompositeField && $this->hasNamedFieldPrefixed($field->getChildren(), $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

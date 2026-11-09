@@ -4,30 +4,27 @@ declare(strict_types=1);
 
 namespace SilverShop\OrderAdmin\Form;
 
-use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
 use SilverStripe\Forms\FormField;
-use SilverStripe\Model\ArrayData;
-use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Member;
 
 /**
- * The pinned-note panel (right rail), as a read-only self-rendering {@link FormField} component (same pattern
- * as {@link OrderActivityField}): a compact callout listing the order's {@link OrderStatusLog} entries flagged
- * `Pinned` (newest first) — the same flag the Activity feed's pin toggle sets. The panel is only built when at
- * least one pinned note exists (see {@link \SilverShop\OrderAdmin\Extension\OrderAdminExtension::buildMainGrid()}),
- * so there is no empty state.
+ * A single pinned-note callout (right rail), as a read-only self-rendering {@link FormField} component (same
+ * pattern as {@link OrderActivityField}): it renders ONE {@link OrderStatusLog} entry flagged `Pinned` — the
+ * same flag the Activity feed's pin toggle sets. One of these panels is built per pinned note (see
+ * {@link \SilverShop\OrderAdmin\Extension\OrderAdminExtension::pinnedNotePanelFor()}), so each pinned note
+ * stands on its own; the panel is only built for a note that is pinned, so there is no empty state.
  */
 class OrderPinnedNoteField extends FormField
 {
     protected $schemaDataType = FormField::SCHEMA_DATA_TYPE_STRUCTURAL;
 
-    private Order $order;
+    private OrderStatusLog $log;
 
-    public function __construct(string $name, Order $order)
+    public function __construct(string $name, OrderStatusLog $log)
     {
-        $this->order = $order;
+        $this->log = $log;
         parent::__construct($name);
     }
 
@@ -46,57 +43,24 @@ class OrderPinnedNoteField extends FormField
         return true;
     }
 
-    public function getHasPinned(): bool
+    public function getNoteTitle(): string
     {
-        return $this->pinned()->exists();
+        return (string) ($this->log->Title ?: _t(self::class . '.DEFAULT_TITLE', 'Pinned internal note'));
     }
 
-    /**
-     * The order's pinned status-log entries, newest first, decorated for the template.
-     *
-     * @return ArrayList<ArrayData>
-     */
-    public function getPinnedNotes(): ArrayList
+    public function getText(): string
     {
-        $rows = ArrayList::create();
-
-        foreach ($this->pinned()->sort('"Created" DESC, "ID" DESC') as $log) {
-            /** @var OrderStatusLog $log */
-            $visible = (bool) $log->VisibleToCustomer;
-            $rows->push(ArrayData::create([
-                'NoteTitle' => (string) ($log->Title ?: _t(self::class . '.DEFAULT_TITLE', 'Pinned internal note')),
-                'Text' => trim((string) $log->Note),
-                'AuthorName' => $this->authorName($log),
-                'DateNice' => $this->niceDate($log->dbObject('Created')),
-                'Glyph' => $visible ? 'eye' : 'lock',
-                'VisibleToCustomer' => $visible,
-            ]));
-        }
-
-        return $rows;
+        return trim((string) $this->log->Note);
     }
 
-    public function getOrder(): Order
+    public function getHasText(): bool
     {
-        return $this->order;
+        return $this->getText() !== '';
     }
 
-    /**
-     * The order's pinned status-log entries. Empty for an unsaved order (OrderID 0 matches nothing).
-     *
-     * @return \SilverStripe\ORM\DataList
-     */
-    private function pinned()
+    public function getAuthorName(): string
     {
-        return OrderStatusLog::get()->filter([
-            'OrderID' => (int) $this->order->ID,
-            'Pinned' => true,
-        ]);
-    }
-
-    private function authorName(OrderStatusLog $log): string
-    {
-        $author = $log->Author();
+        $author = $this->log->Author();
         if ($author instanceof Member && $author->exists()) {
             $name = trim((string) $author->getName());
             if ($name !== '') {
@@ -107,8 +71,24 @@ class OrderPinnedNoteField extends FormField
         return _t(self::class . '.SYSTEM', 'system');
     }
 
-    private function niceDate(mixed $field): string
+    public function getDateNice(): string
     {
-        return $field instanceof DBDatetime ? (string) $field->Nice() : '';
+        $created = $this->log->dbObject('Created');
+        return $created instanceof DBDatetime ? (string) $created->Nice() : '';
+    }
+
+    public function getGlyph(): string
+    {
+        return $this->log->VisibleToCustomer ? 'eye' : 'lock';
+    }
+
+    public function getVisibleToCustomer(): bool
+    {
+        return (bool) $this->log->VisibleToCustomer;
+    }
+
+    public function getLog(): OrderStatusLog
+    {
+        return $this->log;
     }
 }
