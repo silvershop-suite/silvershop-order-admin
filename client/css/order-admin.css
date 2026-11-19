@@ -1,8 +1,8 @@
-/* silvershop/order-admin — the Order edit screen (Root.Main), cms-ui native-blend, v4 design.
+/* silvershop-suite/order-admin — the Order edit screen (Root.Main), cms-ui native-blend, v4 design.
  *
  * Ported from the approved design `work/order-admin-design/order-main-cmsui-v4.html`. Every rule is scoped
  * under the `.order-admin` wrapper (the outer GridLayoutField) so nothing leaks into the rest of the admin,
- * and it builds ON TOP of silvershop/cms-ui — reusing its `.ss-panel*` card chrome, `.ss-badge*` pills,
+ * and it builds ON TOP of silvershop-suite/cms-ui — reusing its `.ss-panel*` card chrome, `.ss-badge*` pills,
  * `.ss-grid` columns, the Lucide `.ss-icon-*` webfont and the `--ss-*` / `--bs-*` tokens — adding only the
  * module's own `.oa-*` components and the few v4 refinements cms-ui does not yet ship.
  *

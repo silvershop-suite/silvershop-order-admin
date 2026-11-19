@@ -36,7 +36,7 @@
         "silvershop-suite/invoicing": "Adds invoices and credit memos to the unified Documents section and (v2) the create-invoice action.",
         "silvershop-suite/ledger": "Adds the immutable posting ledger as an audit tab and a timeline source.",
         "silvershop-suite/shipping-labels": "Adds shipping labels and the packing slip to the Documents section and (v2) the create-label action.",
-        "silvershop/order-notifications": "Adds configurable statuses and templated customer emails that compose with the status quick-change UX."
+        "silvershop-suite/order-notifications": "Adds configurable statuses and templated customer emails that compose with the status quick-change UX."
     },
     "scripts": {
         "test": "vendor/bin/phpunit",

@@ -1,4 +1,4 @@
-/* silvershop/order-admin — admin behaviour, scoped to the Orders CMS section.
+/* silvershop-suite/order-admin — admin behaviour, scoped to the Orders CMS section.
  *
  * Vanilla jQuery.entwine (always present in the SilverStripe admin) — NO React (per the plan). It:
  *   - tints the scaffolded Status dropdown to match the selected status, and
