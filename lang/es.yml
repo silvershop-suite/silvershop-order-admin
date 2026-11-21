@@ -67,6 +67,7 @@ es:
     STATUS_INVALID: 'Ese no es un estado que puedas establecer aquí.'
     STATUS_UNCHANGED: 'El pedido ya está “{status}”.'
     STATUS_SET: 'Estado establecido en “{status}”.'
+    STATUS_VETOED: 'El flujo de pedidos no permite cambiar de “{from}” a “{to}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Actividad'
     COUNT: '{count} evento|{count} eventos'

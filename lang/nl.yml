@@ -67,6 +67,7 @@ nl:
     STATUS_INVALID: 'Dit is geen status die je hier kunt instellen.'
     STATUS_UNCHANGED: 'De bestelling is al “{status}”.'
     STATUS_SET: 'Status ingesteld op “{status}”.'
+    STATUS_VETOED: 'De orderworkflow staat niet toe om “{from}” te wijzigen in “{to}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activiteit'
     COUNT: '{count} gebeurtenis|{count} gebeurtenissen'

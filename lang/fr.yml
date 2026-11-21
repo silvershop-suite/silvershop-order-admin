@@ -67,6 +67,7 @@ fr:
     STATUS_INVALID: 'Ce n''est pas un statut que vous pouvez définir ici.'
     STATUS_UNCHANGED: 'La commande est déjà “{status}”.'
     STATUS_SET: 'Statut défini sur “{status}”.'
+    STATUS_VETOED: 'Le workflow de commande n''autorise pas le passage de « {from} » à « {to} ».'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activité'
     COUNT: '{count} événement|{count} événements'

@@ -275,7 +275,12 @@ class OrderAdminExtension extends Extension
             );
         }
 
-        $order->setField('Status', $new);
+        // Through core's setStatus() funnel (not setField), so a state machine such as silvershop-suite/order-workflow
+        // can veto the change in strict mode and the audit trail records the transition.
+        $order->setStatus($new);
+        if ((string) $order->Status !== $new) {
+            return $this->vetoedMessage($from, $new);
+        }
         $order->write();
         $this->logAdminStatusNote($from, $new);
 
@@ -387,7 +392,10 @@ class OrderAdminExtension extends Extension
             );
         }
 
-        $order->setField('Status', $to);
+        $order->setStatus($to);
+        if ((string) $order->Status !== $to) {
+            return $this->vetoedMessage($from, $to);
+        }
         if ($dateField !== null && empty($order->getField($dateField))) {
             $order->setField($dateField, DBDatetime::now()->Rfc2822());
         }
@@ -1214,6 +1222,22 @@ class OrderAdminExtension extends Extension
     /**
      * Translated label helper, keyed under this class.
      */
+    /**
+     * The message when an order workflow (silvershop-suite/order-workflow, strict mode) refused a status change.
+     */
+    private function vetoedMessage(string $from, string $to): string
+    {
+        return _t(self::class . '.STATUS_VETOED', 'The order workflow does not allow changing “{from}” to “{to}”.', [
+            'from' => $this->statusLabel($from),
+            'to' => $this->statusLabel($to),
+        ]);
+    }
+
+    private function statusLabel(string $status): string
+    {
+        return _t('SilverShop\\Model\\Order.STATUS_' . strtoupper($status), $status);
+    }
+
     private function label(string $key, string $default): string
     {
         return _t(self::class . '.' . $key, $default);

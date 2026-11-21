@@ -67,6 +67,7 @@ en:
     STATUS_INVALID: 'That is not a status you can set here.'
     STATUS_UNCHANGED: 'The order is already “{status}”.'
     STATUS_SET: 'Status set to “{status}”.'
+    STATUS_VETOED: 'The order workflow does not allow changing “{from}” to “{to}”.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activity'
     COUNT: '{count} event|{count} events'

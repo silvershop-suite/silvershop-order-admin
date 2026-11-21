@@ -67,6 +67,7 @@ de:
     STATUS_INVALID: 'Das ist kein Status, den Sie hier setzen können.'
     STATUS_UNCHANGED: 'Die Bestellung ist bereits “{status}”.'
     STATUS_SET: 'Status auf “{status}” gesetzt.'
+    STATUS_VETOED: 'Der Bestell-Workflow erlaubt keine Änderung von „{from}“ zu „{to}“.'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Aktivität'
     COUNT: '{count} Ereignis|{count} Ereignisse'
