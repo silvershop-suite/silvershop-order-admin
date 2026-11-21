@@ -19,7 +19,7 @@
         "silverstripe/framework": "^6.0",
         "silverstripe/admin": "^3.0",
         "silvershop/core": "^6",
-        "silvershop-suite/cms-ui": "^6",
+        "silvershop-suite/cms-ui": "^1.0",
         "lekoala/silverstripe-cms-actions": "^2",
         "symbiote/silverstripe-gridfieldextensions": "^5",
         "silvershop/silverstripe-hasonefield": "^5"
