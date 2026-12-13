@@ -41,6 +41,7 @@ de:
     DENIED: 'Sie haben keine Berechtigung, den Status dieser Bestellung zu ändern.'
     CANNOT_TRANSITION: 'Status kann hier nicht von „{from}“ geändert werden.'
     MARKED: 'Bestellung als „{status}“ markiert.'
+    CAPTURE_FAILED: 'Die Zahlung konnte nicht als eingegangen erfasst werden, daher ist die Bestellung nicht als bezahlt markiert: {error}'
     LOG_TITLE: 'Status geändert: {from} → {to}'
     LOG_NOTE: 'Über die Schnelländerung in der Bestellverwaltung geändert.'
     BEFORE_ADJUSTMENTS: 'vor Anpassungen'

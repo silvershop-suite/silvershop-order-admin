@@ -41,6 +41,7 @@ nl:
     DENIED: 'Je hebt geen rechten om de status van deze bestelling te wijzigen.'
     CANNOT_TRANSITION: 'Status kan hier niet vanaf “{from}” worden gewijzigd.'
     MARKED: 'Bestelling gemarkeerd als “{status}”.'
+    CAPTURE_FAILED: 'De betaling kon niet als ontvangen geregistreerd worden, dus de bestelling is niet als betaald gemarkeerd: {error}'
     LOG_TITLE: 'Status gewijzigd: {from} → {to}'
     LOG_NOTE: 'Gewijzigd via de snelwijziging in het orderbeheer.'
     BEFORE_ADJUSTMENTS: 'vóór aanpassingen'

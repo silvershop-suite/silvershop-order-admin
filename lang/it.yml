@@ -41,6 +41,7 @@ it:
     DENIED: 'Non hai i permessi per modificare lo stato di questo ordine.'
     CANNOT_TRANSITION: 'Impossibile cambiare lo stato da «{from}» qui.'
     MARKED: 'Ordine contrassegnato come «{status}».'
+    CAPTURE_FAILED: 'Non è stato possibile registrare il pagamento come ricevuto, quindi l''ordine non è contrassegnato come pagato: {error}'
     LOG_TITLE: 'Stato cambiato: {from} → {to}'
     LOG_NOTE: 'Modificato tramite la modifica rapida nella gestione ordini.'
     BEFORE_ADJUSTMENTS: 'prima delle rettifiche'

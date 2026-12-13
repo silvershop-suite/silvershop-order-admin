@@ -36,6 +36,8 @@ use SilverShop\Page\AccountPage;
 use SilverShop\Page\CheckoutPage;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Extension;
+use SilverStripe\Core\Injector\Injector;
+use Psr\Log\LoggerInterface;
 use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\FormField;
@@ -44,6 +46,9 @@ use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\FieldType\DBDatetime;
+use SilverStripe\Omnipay\GatewayInfo;
+use SilverStripe\Omnipay\Model\Payment;
+use SilverStripe\Omnipay\Service\ServiceFactory;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
@@ -219,7 +224,66 @@ class OrderAdminExtension extends Extension
      */
     public function doOrderAdminMarkPaid($data = null, $form = null, $controller = null): string
     {
+        $order = $this->getOwner();
+        if ($this->canManageOrders() && (string) $order->Status === 'Unpaid') {
+            $problem = $this->captureManualPayments();
+            if ($problem !== null) {
+                return $problem;
+            }
+            $fresh = Order::get()->byID($order->ID);
+            if ($fresh && (string) $fresh->Status !== 'Unpaid') {
+                // The payment is complete now, and core marked the order paid itself (with what follows a payment, such as
+                // an invoice that is made at payment).
+                $order->setField('Status', $fresh->Status);
+                $this->logAdminStatusNote('Unpaid', (string) $fresh->Status);
+
+                return _t(self::class . '.MARKED', 'Order marked as “{status}”.', ['status' => $fresh->getStatusI18N()]);
+            }
+        }
+
         return $this->guardedTransition(['Unpaid'], 'Paid', null);
+    }
+
+    /**
+     * Marking an order paid says the money is there. A manual payment of the order (a bank transfer, paying on pickup) that is
+     * authorised but not captured is then captured, as its own Capture in the payments would: the payment is complete, core
+     * marks the order paid, and what follows a payment happens (silvershop-suite/invoicing makes its invoice). Payments of online
+     * gateways are left alone: capturing those moves money.
+     *
+     * @return ?string what went wrong, when a payment could not be captured
+     */
+    private function captureManualPayments(): ?string
+    {
+        foreach ($this->getOwner()->Payments()->filter('Status', 'Authorized') as $payment) {
+            if (!GatewayInfo::isManual((string) $payment->Gateway) || !$payment->canCapture()) {
+                continue;
+            }
+            $caught = null;
+            try {
+                ServiceFactory::create()->getService($payment, ServiceFactory::INTENT_CAPTURE)->initiate();
+            } catch (Throwable $e) {
+                // The payment may be captured before something after it failed (an email): its status says.
+                $caught = $e;
+            }
+            $payment = Payment::get()->byID($payment->ID) ?: $payment;
+            if ((string) $payment->Status === 'Captured') {
+                if ($caught) {
+                    Injector::inst()->get(LoggerInterface::class)->warning(
+                        sprintf('Order admin, order %d: the payment is captured, a step after it failed', $payment->OrderID),
+                        ['exception' => $caught]
+                    );
+                }
+                continue;
+            }
+
+            return _t(
+                self::class . '.CAPTURE_FAILED',
+                'The payment could not be registered as received, so the order is not marked paid: {error}',
+                ['error' => $caught ? $caught->getMessage() : (string) $payment->Status]
+            );
+        }
+
+        return null;
     }
 
     /**

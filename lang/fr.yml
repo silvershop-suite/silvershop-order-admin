@@ -41,6 +41,7 @@ fr:
     DENIED: 'Vous n''avez pas l''autorisation de modifier le statut de cette commande.'
     CANNOT_TRANSITION: 'Impossible de changer le statut depuis « {from} » ici.'
     MARKED: 'Commande marquée comme « {status} ».'
+    CAPTURE_FAILED: 'Le paiement n''a pas pu être enregistré comme reçu, la commande n''est donc pas marquée comme payée : {error}'
     LOG_TITLE: 'Statut modifié : {from} → {to}'
     LOG_NOTE: 'Modifié via la modification rapide de l''administration des commandes.'
     BEFORE_ADJUSTMENTS: 'avant ajustements'

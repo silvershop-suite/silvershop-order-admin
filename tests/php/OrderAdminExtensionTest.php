@@ -11,6 +11,8 @@ use SilverShop\Model\Order;
 use SilverShop\Model\OrderStatusLog;
 use SilverShop\OrderAdmin\Extension\OrderAdminExtension;
 use SilverShop\OrderAdmin\Form\OrderAddressItemRequest;
+use SilverStripe\Control\Email\Email;
+use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
@@ -289,6 +291,53 @@ class OrderAdminExtensionTest extends SapphireTest
 
         $saved = Order::get()->byID($order->ID);
         $this->assertSame('Sent', $saved->Status, 'A non-applicable transition is a no-op.');
+    }
+
+    /**
+     * Marking an order paid captures its manual payment (a bank transfer): the payment is complete, and core marks the order
+     * paid with what follows a payment.
+     */
+    public function testMarkPaidCapturesTheManualPayment(): void
+    {
+        $order = $this->unpaidOrderWith('Manual');
+
+        $message = $order->doOrderAdminMarkPaid();
+
+        $this->assertSame('Captured', (string) Payment::get()->filter('OrderID', $order->ID)->first()->Status);
+        $this->assertSame('Paid', (string) Order::get()->byID($order->ID)->Status);
+        $this->assertStringContainsString('Paid', $message);
+    }
+
+    /**
+     * Capturing an online payment would move money: it stays as it is, and the order is marked paid as before.
+     */
+    public function testMarkPaidLeavesOnlinePaymentsAlone(): void
+    {
+        $order = $this->unpaidOrderWith('Dummy');
+
+        $order->doOrderAdminMarkPaid();
+
+        $this->assertSame('Authorized', (string) Payment::get()->filter('OrderID', $order->ID)->first()->Status);
+        $this->assertSame('Paid', (string) Order::get()->byID($order->ID)->Status);
+    }
+
+    private function unpaidOrderWith(string $gateway): Order
+    {
+        if (!extension_loaded('bcmath')) {
+            $this->markTestSkipped('omnipay needs ext-bcmath');
+        }
+        Config::modify()->set(Payment::class, 'allowed_gateways', ['Manual', 'Dummy']);
+        Config::modify()->set(Email::class, 'admin_email', 'shop@example.com');
+        $this->logInWithPermission('ADMIN');
+        $order = $this->makeOrder();
+        $order->Status = 'Unpaid';
+        $order->write();
+        $payment = Payment::create()->init($gateway, 253.95, 'USD');
+        $payment->Status = 'Authorized';
+        $payment->OrderID = $order->ID;
+        $payment->write();
+
+        return Order::get()->byID($order->ID);
     }
 
     public function testSetStatusValidChangesStatusAndLogs(): void

@@ -46,6 +46,7 @@ en:
     DENIED: 'You do not have permission to change this order''s status.'
     CANNOT_TRANSITION: 'Cannot change status from “{from}” here.'
     MARKED: 'Order marked as “{status}”.'
+    CAPTURE_FAILED: 'The payment could not be registered as received, so the order is not marked paid: {error}'
     LOG_TITLE: 'Status changed: {from} → {to}'
     LOG_NOTE: 'Changed from the order admin quick-change.'
     TAB_PAYMENTS: 'Payments'

@@ -41,6 +41,7 @@ es:
     DENIED: 'No tienes permiso para cambiar el estado de este pedido.'
     CANNOT_TRANSITION: 'No se puede cambiar el estado desde «{from}» aquí.'
     MARKED: 'Pedido marcado como «{status}».'
+    CAPTURE_FAILED: 'No se pudo registrar el pago como recibido, así que el pedido no se ha marcado como pagado: {error}'
     LOG_TITLE: 'Estado cambiado: {from} → {to}'
     LOG_NOTE: 'Cambiado desde la modificación rápida de la administración de pedidos.'
     BEFORE_ADJUSTMENTS: 'antes de ajustes'
