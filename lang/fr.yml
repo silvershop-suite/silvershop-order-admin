@@ -90,7 +90,7 @@ fr:
     SYSTEM: 'système'
   'SilverShop\OrderAdmin\Form\OrderActionsField':
     TITLE: 'Actions de la commande'
-    NO_EMAIL: 'enregistre une note interne, aucun e-mail envoyé'
+    PRIMARY_NOTE: 'enregistre une note interne ; les e-mails habituels de la boutique partent quand même, comme le reçu au paiement'
     GROUP_DOCUMENTS: 'Documents'
     GROUP_PAYMENT: 'Paiement'
     GROUP_STATUS: 'Statut'
@@ -101,7 +101,7 @@ fr:
     REFUND: 'Rembourser…'
     REFUND_SUB: 'rembourser / capturer / annuler dans longlet Paiements'
     SET_STATUS: 'Définir le statut manuellement'
-    SET_STATUS_SUB: 'le champ brut, aucun e-mail envoyé'
+    SET_STATUS_SUB: 'le champ brut ; les e-mails habituels de ce statut partent quand même'
     SET: 'Définir'
     CANCEL: 'Annuler la commande…'
     CANCEL_SUB: 'définit “Annulé par l''admin”'

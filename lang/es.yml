@@ -90,7 +90,7 @@ es:
     SYSTEM: 'sistema'
   'SilverShop\OrderAdmin\Form\OrderActionsField':
     TITLE: 'Acciones del pedido'
-    NO_EMAIL: 'registra una nota interna, no se envía correo'
+    PRIMARY_NOTE: 'registra una nota interna; los correos habituales de la tienda se envían igualmente, como el recibo al pagar'
     GROUP_DOCUMENTS: 'Documentos'
     GROUP_PAYMENT: 'Pago'
     GROUP_STATUS: 'Estado'
@@ -101,7 +101,7 @@ es:
     REFUND: 'Reembolsar…'
     REFUND_SUB: 'reembolsar / capturar / anular en la pestaña Pagos'
     SET_STATUS: 'Establecer estado manualmente'
-    SET_STATUS_SUB: 'el campo sin procesar, no se envía correo'
+    SET_STATUS_SUB: 'el campo sin procesar; los correos habituales de ese estado se envían igualmente'
     SET: 'Establecer'
     CANCEL: 'Cancelar pedido…'
     CANCEL_SUB: 'establece “Cancelado por admin”'

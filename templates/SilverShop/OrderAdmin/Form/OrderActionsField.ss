@@ -14,7 +14,7 @@
         <% loop $PrimaryActions %>
         <button class="btn oa-submit <% if $Primary %>btn-primary oa-primary__btn<% else %>btn-secondary oa-primary__btn oa-primary__btn--alt<% end_if %>" type="submit" name="action_doCustomAction[$ActionName]" value="1"><i class="ss-icon ss-icon-$Glyph"></i>$Title</button>
         <% end_loop %>
-        <div class="oa-primary__note"><i class="ss-icon ss-icon-lock"></i> <%t SilverShop\OrderAdmin\Form\OrderActionsField.NO_EMAIL "logs a private note, no email is sent" %></div>
+        <div class="oa-primary__note"><i class="ss-icon ss-icon-lock"></i> <%t SilverShop\OrderAdmin\Form\OrderActionsField.PRIMARY_NOTE "logs a private note; the shop's usual emails still go out, such as the receipt when paid" %></div>
     </div>
     <% end_if %>
 
@@ -33,7 +33,7 @@
         <i class="ss-icon ss-icon-sliders-horizontal"></i>
         <span class="oa-action__main">
             <span class="oa-action__title"><%t SilverShop\OrderAdmin\Form\OrderActionsField.SET_STATUS "Set status manually" %></span>
-            <span class="oa-action__sub"><%t SilverShop\OrderAdmin\Form\OrderActionsField.SET_STATUS_SUB "the raw field, no email is sent" %></span>
+            <span class="oa-action__sub"><%t SilverShop\OrderAdmin\Form\OrderActionsField.SET_STATUS_SUB "the raw field; the shop's usual emails for that status still go out" %></span>
             <span class="oa-setstatus">
                 <select class="form-select form-select-sm no-change-track" name="OrderAdminManualStatus" aria-label="<%t SilverShop\OrderAdmin\Form\OrderActionsField.SET_STATUS "Set status manually" %>">
                     <% loop $StatusOptions %><option value="$Value"<% if $Selected %> selected<% end_if %>>$Label</option><% end_loop %>

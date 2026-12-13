@@ -90,7 +90,7 @@ en:
     SYSTEM: 'system'
   'SilverShop\OrderAdmin\Form\OrderActionsField':
     TITLE: 'Order actions'
-    NO_EMAIL: 'logs a private note, no email is sent'
+    PRIMARY_NOTE: 'logs a private note; the shop''s usual emails still go out, such as the receipt when paid'
     GROUP_DOCUMENTS: 'Documents'
     GROUP_PAYMENT: 'Payment'
     GROUP_STATUS: 'Status'
@@ -101,7 +101,7 @@ en:
     REFUND: 'Refund…'
     REFUND_SUB: 'refund / capture / void in the Payments tab'
     SET_STATUS: 'Set status manually'
-    SET_STATUS_SUB: 'the raw field, no email is sent'
+    SET_STATUS_SUB: 'the raw field; the shop''s usual emails for that status still go out'
     SET: 'Set'
     CANCEL: 'Cancel order…'
     CANCEL_SUB: 'sets “Admin cancelled”'

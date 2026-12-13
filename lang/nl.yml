@@ -90,7 +90,7 @@ nl:
     SYSTEM: 'systeem'
   'SilverShop\OrderAdmin\Form\OrderActionsField':
     TITLE: 'Orderacties'
-    NO_EMAIL: 'legt een interne notitie vast, geen e-mail verstuurd'
+    PRIMARY_NOTE: 'legt een interne notitie vast; de gewone e-mails van de winkel gaan wel, zoals de betaalbevestiging bij betaald'
     GROUP_DOCUMENTS: 'Documenten'
     GROUP_PAYMENT: 'Betaling'
     GROUP_STATUS: 'Status'
@@ -101,7 +101,7 @@ nl:
     REFUND: 'Terugbetalen…'
     REFUND_SUB: 'terugbetalen / incasseren / annuleren in het tabblad Betalingen'
     SET_STATUS: 'Status handmatig instellen'
-    SET_STATUS_SUB: 'het ruwe veld, geen e-mail verstuurd'
+    SET_STATUS_SUB: 'het ruwe veld; de gewone e-mails bij die status gaan wel'
     SET: 'Instellen'
     CANCEL: 'Bestelling annuleren…'
     CANCEL_SUB: 'zet op “Admin geannuleerd”'

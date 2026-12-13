@@ -314,7 +314,7 @@ class OrderAdminExtension extends Extension
      * Manual status override from the Order-actions panel (action_doCustomAction[doOrderAdminSetStatus]): the
      * raw escape hatch. Unlike the guided transitions it is not forward-only, but it is still validated against
      * the curated {@link OrderActionsField::MANUAL_STATUSES} set, permission-gated, and records a private note.
-     * Sends no customer email.
+     * The note is private; core and other modules send their usual emails for the new status (the receipt at Paid).
      *
      * @param array<string, mixed>|null $data
      */

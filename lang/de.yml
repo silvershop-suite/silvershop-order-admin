@@ -90,7 +90,7 @@ de:
     SYSTEM: 'System'
   'SilverShop\OrderAdmin\Form\OrderActionsField':
     TITLE: 'Bestellaktionen'
-    NO_EMAIL: 'erfasst eine interne Notiz, keine E-Mail versendet'
+    PRIMARY_NOTE: 'erfasst eine interne Notiz; die üblichen E-Mails des Shops gehen trotzdem raus, etwa die Zahlungsbestätigung bei Bezahlt'
     GROUP_DOCUMENTS: 'Dokumente'
     GROUP_PAYMENT: 'Zahlung'
     GROUP_STATUS: 'Status'
@@ -101,7 +101,7 @@ de:
     REFUND: 'Erstatten…'
     REFUND_SUB: 'Erstatten / Einziehen / Stornieren im Tab Zahlungen'
     SET_STATUS: 'Status manuell setzen'
-    SET_STATUS_SUB: 'das Rohfeld, keine E-Mail versendet'
+    SET_STATUS_SUB: 'das Rohfeld; die üblichen E-Mails für diesen Status gehen trotzdem raus'
     SET: 'Setzen'
     CANCEL: 'Bestellung stornieren…'
     CANCEL_SUB: 'setzt auf “Admin storniert”'
