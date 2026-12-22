@@ -5,6 +5,8 @@ of the order form with its many tabs: the money and the status at a glance, the 
 pickup, notes and documents, and the actions to move an order along. The order modules of the suite (invoicing, ledger,
 shipping labels, click-and-collect, delivery-scheduling, personalisation, ...) show up in it when they are installed.
 
+![The order screen: summary, status, lines, payments and order actions](docs/images/order-admin.png)
+
 Requires PHP 8.3+ and [`silvershop-suite/cms-ui`](https://github.com/silvershop-suite/silvershop-cms-ui) (panels, badges,
 icons).
 
