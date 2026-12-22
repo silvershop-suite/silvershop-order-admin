@@ -165,7 +165,6 @@ class OrderAdminExtension extends Extension
         // (the read-only Payments panel in Root.Main links here). Refunds run through the omnipay flow, never
         // the read-only ledger.
         $this->buildPaymentsTab($fields);
-
     }
 
     /**
