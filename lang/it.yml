@@ -48,7 +48,6 @@ it:
     OPEN: 'aperto'
     SETTLED: 'saldato'
     SETTLED_LABEL: 'Saldato'
-    TAB_MOCKUP: 'Mockup'
     TAB_PAYMENTS: 'Pagamenti'
     PAY_COL_GATEWAY: 'Gateway'
     PAY_COL_REFERENCE: 'Riferimento'
@@ -110,6 +109,7 @@ it:
     BILLING: 'Indirizzo di fatturazione'
     ATTN: 'Alla c.a. {name}'
     NONE: 'Nessun indirizzo registrato.'
+    EDIT: 'Modifica'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Cliente'
     OPEN_MEMBER: 'Apri membro'
@@ -199,6 +199,12 @@ it:
     PACKING_SLIP: 'Bolla'
     PRINTED: 'Stampato'
     NOT_PRINTED: 'non stampato'
+    PICKUP_AT: 'Ritiro presso'
+    PICKUP_DAY: 'Giorno di ritiro'
+    DELIVERY_DAY: 'Giorno di consegna'
+    PICKUP_AWAITING: 'Non ancora pronto'
+    PICKUP_READY: 'Pronto per il ritiro'
+    PICKUP_COLLECTED: 'Ritirato'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'Visualizza documento'
     TITLE: 'Documenti'

@@ -1,6 +1,5 @@
 <%-- Customer (right rail), live from the order's Member / email / phone + member stats. Component:
-     {@see SilverShop\OrderAdmin\Form\OrderCustomerField}. Dynamic twin of Includes/OrderCustomer.ss (frozen
-     under Mockup/ for the dev A/B). Scope = the field. --%>
+     {@see SilverShop\OrderAdmin\Form\OrderCustomerField}.. Scope = the field. --%>
 <div class="ss-panel__head">
     <div class="ss-panel__heading">
         <i class="ss-icon ss-icon-user ss-panel__icon"></i>

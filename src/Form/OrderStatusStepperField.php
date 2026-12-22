@@ -17,8 +17,6 @@ use SilverStripe\ORM\FieldType\DBDate;
  * It renders exactly the way every FormField does, from the template named after its own class
  * (`templates/SilverShop/OrderAdmin/Form/OrderStatusStepperField.ss`, resolved via {@see FormField::getTemplates()}),
  * with the field itself as the scope, so the template reads `$Steps`, `$StepCount`, `$StatusTitle` off it.
- * This is the live (Phase 2) replacement for the static `Includes/OrderStatusStepper` template; the frozen
- * `Mockup/OrderStatusStepper` copy stays behind for the dev Mockup A/B.
  *
  * The stepper shows STATUS only (Placed -> Paid -> Processing -> Sent -> Complete), read-only, per the design
  * rule that fulfilment/document ACTIONS never appear here. Dates come from the order's own lifecycle fields

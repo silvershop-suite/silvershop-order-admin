@@ -48,7 +48,6 @@ de:
     OPEN: 'offen'
     SETTLED: 'beglichen'
     SETTLED_LABEL: 'Beglichen'
-    TAB_MOCKUP: 'Mockup'
     TAB_PAYMENTS: 'Zahlungen'
     PAY_COL_GATEWAY: 'Gateway'
     PAY_COL_REFERENCE: 'Referenz'
@@ -110,6 +109,7 @@ de:
     BILLING: 'Rechnungsadresse'
     ATTN: 'z. Hd. {name}'
     NONE: 'Keine Adresse hinterlegt.'
+    EDIT: 'Bearbeiten'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Kunde'
     OPEN_MEMBER: 'Mitglied öffnen'
@@ -199,6 +199,12 @@ de:
     PACKING_SLIP: 'Packzettel'
     PRINTED: 'Gedruckt'
     NOT_PRINTED: 'nicht gedruckt'
+    PICKUP_AT: 'Abholung bei'
+    PICKUP_DAY: 'Abholtag'
+    DELIVERY_DAY: 'Liefertag'
+    PICKUP_AWAITING: 'Noch nicht bereit'
+    PICKUP_READY: 'Abholbereit'
+    PICKUP_COLLECTED: 'Abgeholt'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'Dokument ansehen'
     TITLE: 'Dokumente'

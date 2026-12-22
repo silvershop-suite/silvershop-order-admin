@@ -48,7 +48,6 @@ fr:
     OPEN: 'ouvert'
     SETTLED: 'réglé'
     SETTLED_LABEL: 'Réglé'
-    TAB_MOCKUP: 'Maquette'
     TAB_PAYMENTS: 'Paiements'
     PAY_COL_GATEWAY: 'Passerelle'
     PAY_COL_REFERENCE: 'Référence'
@@ -110,6 +109,7 @@ fr:
     BILLING: 'Adresse de facturation'
     ATTN: 'À l''attention de {name}'
     NONE: 'Aucune adresse enregistrée.'
+    EDIT: 'Modifier'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Client'
     OPEN_MEMBER: 'Ouvrir le membre'
@@ -199,6 +199,12 @@ fr:
     PACKING_SLIP: 'Bon de livraison'
     PRINTED: 'Imprimé'
     NOT_PRINTED: 'non imprimé'
+    PICKUP_AT: 'Retrait chez'
+    PICKUP_DAY: 'Jour de retrait'
+    DELIVERY_DAY: 'Jour de livraison'
+    PICKUP_AWAITING: 'Pas encore prête'
+    PICKUP_READY: 'Prête à retirer'
+    PICKUP_COLLECTED: 'Retirée'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'Voir le document'
     TITLE: 'Documents'

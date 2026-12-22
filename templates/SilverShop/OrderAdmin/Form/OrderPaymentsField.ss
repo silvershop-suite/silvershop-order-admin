@@ -1,6 +1,5 @@
 <%-- Payments (left rail), live from Order->Payments(). Component:
-     {@see SilverShop\OrderAdmin\Form\OrderPaymentsField}. Dynamic twin of Includes/OrderPayments.ss (frozen
-     under Mockup/ for the dev A/B). The head is the field's own scope; each row is a real payment with a
+     {@see SilverShop\OrderAdmin\Form\OrderPaymentsField}.. The head is the field's own scope; each row is a real payment with a
      status badge + matching row tint, and the FUNCTIONAL payment-summary strip is rendered on `$Order`. --%>
 <div class="ss-panel__head">
     <div class="ss-panel__heading">

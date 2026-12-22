@@ -28,7 +28,6 @@ en:
     TAB_SHIPPING_LABELS: 'Shipping labels'
     TAB_PACKING_SLIP: 'Packing slip'
     TAB_ADJUSTMENTS: 'Adjustments'
-    TAB_MOCKUP: 'Mockup'
     PAYMENT_SUMMARY: 'Payment summary'
     LINE_ITEMS: 'Line items'
     COL_PRODUCT: 'Product'
@@ -110,6 +109,7 @@ en:
     BILLING: 'Billing address'
     ATTN: 'Attn. {name}'
     NONE: 'No address on file.'
+    EDIT: 'Edit'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Customer'
     OPEN_MEMBER: 'Open member'
@@ -199,6 +199,12 @@ en:
     PACKING_SLIP: 'Packing slip'
     PRINTED: 'Printed'
     NOT_PRINTED: 'not printed'
+    PICKUP_AT: 'Pickup at'
+    PICKUP_DAY: 'Pickup day'
+    DELIVERY_DAY: 'Delivery day'
+    PICKUP_AWAITING: 'Not ready yet'
+    PICKUP_READY: 'Ready for pickup'
+    PICKUP_COLLECTED: 'Collected'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'View document'
     TITLE: 'Documents'

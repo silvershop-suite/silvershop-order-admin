@@ -1,6 +1,5 @@
 <%-- Order status stepper (left rail), live from Order status + lifecycle dates. The component
-     ({@see SilverShop\OrderAdmin\Form\OrderStatusStepperField}) owns the step model; this template is the
-     dynamic twin of Includes/OrderStatusStepper.ss (which stays frozen under Mockup/ for the dev A/B). --%>
+     ({@see SilverShop\OrderAdmin\Form\OrderStatusStepperField}) owns the step model; this template is the. --%>
 <div class="ss-panel__head">
     <div class="ss-panel__heading">
         <i class="ss-icon ss-icon-flag ss-panel__icon"></i>

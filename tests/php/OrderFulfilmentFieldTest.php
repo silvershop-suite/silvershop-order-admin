@@ -12,6 +12,50 @@ class OrderFulfilmentFieldTest extends SapphireTest
 {
     protected $usesDatabase = true;
 
+    protected static $required_extensions = [
+        Order::class => [StubPickupScheduleExtension::class],
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        StubPickupScheduleExtension::$pickup = false;
+        StubPickupScheduleExtension::$state = 'awaiting';
+        StubPickupScheduleExtension::$window = '';
+    }
+
+    /**
+     * A pickup order shows the store, the pickup day and its pickup state, not tracking, label or dispatch.
+     */
+    public function testPickupOrderShowsStoreDayAndState(): void
+    {
+        StubPickupScheduleExtension::$pickup = true;
+        StubPickupScheduleExtension::$state = 'ready';
+        StubPickupScheduleExtension::$window = 'Monday 28 December 2026';
+        $field = OrderFulfilmentField::create('Fulfilment', $this->makeOrder());
+
+        $html = (string) $field->Field();
+        $this->assertStringContainsString('Pickup at', $html);
+        $this->assertStringContainsString('<strong>Voorstraat</strong>', $html);
+        $this->assertStringContainsString('Pickup day', $html);
+        $this->assertStringContainsString('Monday 28 December 2026', $html);
+        $this->assertStringContainsString('Ready for pickup', $html);
+        $this->assertStringContainsString('ss-badge--info', $html);
+        $this->assertStringNotContainsString('Tracking', $html);
+        $this->assertStringNotContainsString('Not dispatched', $html);
+    }
+
+    public function testDeliveryOrderShowsItsDay(): void
+    {
+        StubPickupScheduleExtension::$window = 'Tuesday 29 December 2026';
+        $html = (string) OrderFulfilmentField::create('Fulfilment', $this->makeOrder())->Field();
+
+        $this->assertStringContainsString('Delivery day', $html);
+        $this->assertStringContainsString('Tuesday 29 December 2026', $html);
+        $this->assertStringContainsString('Tracking', $html);
+        $this->assertStringNotContainsString('Pickup at', $html);
+    }
+
     public function testNotFulfilledByDefault(): void
     {
         $order = $this->makeOrder();

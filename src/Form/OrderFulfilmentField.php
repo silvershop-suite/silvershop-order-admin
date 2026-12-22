@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace SilverShop\OrderAdmin\Form;
 
 use SilverShop\Model\Order;
+use SilverStripe\Core\Convert;
 use SilverStripe\Forms\FormField;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBDatetime;
+use SilverStripe\ORM\FieldType\DBHTMLText;
 
 /**
  * The fulfilment panel (left rail), as a read-only self-rendering {@link FormField} component (same pattern as
@@ -104,6 +106,74 @@ class OrderFulfilmentField extends FormField
     public function getOrder(): Order
     {
         return $this->order;
+    }
+
+    /**
+     * A pickup order (silvershop-suite/click-and-collect): the panel shows where and when it is collected instead of
+     * tracking, label and dispatch.
+     */
+    public function getIsPickup(): bool
+    {
+        return $this->order->hasMethod('IsPickup') && (bool) $this->order->IsPickup();
+    }
+
+    /**
+     * The store the order is collected at: its name and address, else the shipping method's name.
+     */
+    public function getPickupLocation(): ?DBHTMLText
+    {
+        if (!$this->getIsPickup()) {
+            return null;
+        }
+        $html = $this->order->hasMethod('PickupLocationSummary') ? (string) $this->order->PickupLocationSummary() : '';
+        if ($html === '' && $this->order->hasMethod('ShippingMethod')) {
+            $html = Convert::raw2xml((string) $this->order->relField('ShippingMethod.Name'));
+        }
+
+        return DBHTMLText::create()->setValue($html);
+    }
+
+    /**
+     * "awaiting", "ready" or "collected" for a pickup order, else ''.
+     */
+    public function getPickupState(): string
+    {
+        return $this->getIsPickup() && $this->order->hasMethod('PickupFulfilmentState')
+            ? (string) $this->order->PickupFulfilmentState()
+            : '';
+    }
+
+    public function getPickupStateLabel(): string
+    {
+        return match ($this->getPickupState()) {
+            'collected' => _t(self::class . '.PICKUP_COLLECTED', 'Collected'),
+            'ready' => _t(self::class . '.PICKUP_READY', 'Ready for pickup'),
+            'awaiting' => _t(self::class . '.PICKUP_AWAITING', 'Not ready yet'),
+            default => '',
+        };
+    }
+
+    /**
+     * The badge colour of {@see getPickupStateLabel()}.
+     */
+    public function getPickupStateVariant(): string
+    {
+        return match ($this->getPickupState()) {
+            'collected' => 'success',
+            'ready' => 'info',
+            default => 'neutral',
+        };
+    }
+
+    /**
+     * The chosen pickup or delivery day (and time) from silvershop-suite/delivery-scheduling, in the shop's language.
+     */
+    public function getScheduleSummary(): string
+    {
+        return $this->order->hasMethod('HasSchedule') && $this->order->HasSchedule()
+            && $this->order->hasMethod('SelectedWindowSummary')
+            ? (string) $this->order->SelectedWindowSummary()
+            : '';
     }
 
     /**

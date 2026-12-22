@@ -48,7 +48,6 @@ es:
     OPEN: 'abierto'
     SETTLED: 'liquidado'
     SETTLED_LABEL: 'Liquidado'
-    TAB_MOCKUP: 'Mockup'
     TAB_PAYMENTS: 'Pagos'
     PAY_COL_GATEWAY: 'Pasarela'
     PAY_COL_REFERENCE: 'Referencia'
@@ -110,6 +109,7 @@ es:
     BILLING: 'Dirección de facturación'
     ATTN: 'At. {name}'
     NONE: 'No hay dirección registrada.'
+    EDIT: 'Editar'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Cliente'
     OPEN_MEMBER: 'Abrir miembro'
@@ -199,6 +199,12 @@ es:
     PACKING_SLIP: 'Albarán'
     PRINTED: 'Impreso'
     NOT_PRINTED: 'no impreso'
+    PICKUP_AT: 'Recogida en'
+    PICKUP_DAY: 'Día de recogida'
+    DELIVERY_DAY: 'Día de entrega'
+    PICKUP_AWAITING: 'Aún no está lista'
+    PICKUP_READY: 'Lista para recoger'
+    PICKUP_COLLECTED: 'Recogida'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'Ver documento'
     TITLE: 'Documentos'

@@ -14,9 +14,8 @@ use SilverStripe\View\Requirements;
  *
  * Both assets are loaded inline (rather than via a published asset path) so a symlinked path-repo install
  * on a dev site serves them reliably, and they are only emitted while the active controller is
- * {@link OrdersAdmin}, so nothing leaks into the rest of the CMS. All CSS rules are additionally scoped
- * under the `.ssoa-*` wrappers the module's templates/fields render, and the JS only touches those same
- * elements. The script is vanilla / jQuery.entwine (available in the admin) — no React (per the plan).
+ * {@link OrdersAdmin}, so nothing leaks into the rest of the CMS. All CSS rules are scoped under the
+ * `.order-admin` wrapper of the order screen, and the script only touches elements inside it.
  *
  * @extends Extension<LeftAndMain>
  */

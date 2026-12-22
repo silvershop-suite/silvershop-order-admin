@@ -13,6 +13,31 @@ class OrderLineItemsFieldTest extends SapphireTest
 {
     protected $usesDatabase = true;
 
+    protected static $extra_dataobjects = [TestOrderItem::class];
+
+    protected static $required_extensions = [
+        OrderItem::class => [StubPersonalisationExtension::class],
+    ];
+
+    /**
+     * The personal text of a line (personalisation) shows under the product: what to make. Escaped.
+     */
+    public function testPersonalTextShowsUnderTheLine(): void
+    {
+        $order = $this->makeOrder('Processing');
+        $item = TestOrderItem::create();
+        $item->OrderID = $order->ID;
+        $item->UnitPrice = 12.5;
+        $item->Quantity = 1;
+        $item->write();
+
+        $html = (string) OrderLineItemsField::create('L', $order)->Field();
+
+        $this->assertStringContainsString('oa-item__personal', $html);
+        $this->assertStringContainsString('Opschrift:', $html);
+        $this->assertStringContainsString('Voor &lt;oma&gt;', $html);
+    }
+
     public function testCountLabelAndPlacedBadge(): void
     {
         $order = $this->makeOrder('Processing');

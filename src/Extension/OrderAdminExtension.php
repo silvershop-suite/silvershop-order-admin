@@ -166,9 +166,6 @@ class OrderAdminExtension extends Extension
         // the read-only ledger.
         $this->buildPaymentsTab($fields);
 
-        // Dev-only: the frozen v4 design in its own tab, for side-by-side visual comparison while panels
-        // are converted from static to live (Phase 2). Never emitted outside dev.
-        $this->buildMockupTab($fields);
     }
 
     /**
@@ -599,18 +596,17 @@ class OrderAdminExtension extends Extension
     /**
      * The whole screen: one full-width 2fr/1fr GridLayoutField of two independent rails.
      */
-    private function buildMainGrid(bool $mockup = false): GridLayoutField
+    private function buildMainGrid(): GridLayoutField
     {
         $left = GridLayoutField::create('OrderAdminLeft', [
             // FUNCTIONAL: real reference / dates / totals / paid / outstanding + derived status badges.
-            $this->panel('OrderAdminSummary', 'OrderSummaryHeader', '', true, $mockup),
-            // Converted one panel at a time (Phase 2). LIVE: self-rendering components.
-            $this->stepperPanel($mockup),
-            $this->lineItemsPanel($mockup),
-            $this->paymentsPanel($mockup),
-            $this->buildAddressRow($mockup),
-            $this->fulfilmentPanel($mockup),
-            $this->activityPanel($mockup),
+            $this->panel('OrderAdminSummary', 'OrderSummaryHeader'),
+            $this->stepperPanel(),
+            $this->lineItemsPanel(),
+            $this->paymentsPanel(),
+            $this->buildAddressRow(),
+            $this->fulfilmentPanel(),
+            $this->activityPanel(),
         ])->setSeparator(false)->setColumns([
             'OrderAdminSummary' => ['xs' => 12],
             'OrderAdminStepper' => ['xs' => 12],
@@ -623,60 +619,49 @@ class OrderAdminExtension extends Extension
 
         // The right rail is a single full-width column; its children (including the per-note pinned panels,
         // whose names are dynamic) collect their span as they are added.
-        $rightChildren = [$this->customerPanel($mockup)];
+        $rightChildren = [$this->customerPanel()];
         $rightColumns = ['OrderAdminCustomer' => ['xs' => 12]];
 
-        // The checkout note only appears when the customer actually left one (always in the frozen Mockup).
-        if ($mockup || trim((string) $this->getOwner()->Notes) !== '') {
-            $rightChildren[] = $this->checkoutNotePanel($mockup);
+        // The checkout note only appears when the customer actually left one.
+        if (trim((string) $this->getOwner()->Notes) !== '') {
+            $rightChildren[] = $this->checkoutNotePanel();
             $rightColumns['OrderAdminCheckoutNote'] = ['xs' => 12];
         }
-        // Each pinned status-log entry gets its OWN callout panel (the frozen Mockup keeps its single static one).
-        if ($mockup) {
-            $rightChildren[] = $this->panel('OrderAdminPinnedNote', 'OrderPinnedNote', 'oa-note', false, true);
-            $rightColumns['OrderAdminPinnedNote'] = ['xs' => 12];
-        } else {
-            foreach ($this->pinnedLogs() as $log) {
-                /** @var OrderStatusLog $log */
-                $panel = $this->pinnedNotePanelFor($log);
-                $rightChildren[] = $panel;
-                $rightColumns[$panel->getName()] = ['xs' => 12];
-            }
+        // Each pinned status-log entry gets its OWN callout panel.
+        foreach ($this->pinnedLogs() as $log) {
+            /** @var OrderStatusLog $log */
+            $panel = $this->pinnedNotePanelFor($log);
+            $rightChildren[] = $panel;
+            $rightColumns[$panel->getName()] = ['xs' => 12];
         }
-        // The Order-actions panel is action-only, so it is shown to managers (always in the frozen Mockup).
-        if ($mockup || $this->canManageOrders()) {
-            $rightChildren[] = $this->actionsPanel($mockup);
+        // The Order-actions panel is action-only, so it is shown to managers.
+        if ($this->canManageOrders()) {
+            $rightChildren[] = $this->actionsPanel();
             $rightColumns['OrderAdminActions'] = ['xs' => 12];
         }
-        $rightChildren[] = $this->documentsPanel($mockup);
+        $rightChildren[] = $this->documentsPanel();
         $rightColumns['OrderAdminDocuments'] = ['xs' => 12];
 
         $right = GridLayoutField::create('OrderAdminRight', $rightChildren)
             ->setSeparator(false)
             ->setColumns($rightColumns);
 
-        // 2fr/1fr via the 12-col model (col-8 / col-4). `.order-admin` scopes the design CSS; on the live
-        // grid the dev-only `oa-dev` flag turns on the per-panel conversion markers (the `.oa-done` pill),
-        // while the frozen Mockup grid is tagged `oa-mockup` and shows none.
-        $wrapperClass = $mockup
-            ? 'order-admin oa-mockup'
-            : 'order-admin' . (Director::isDev() ? ' oa-dev' : '');
-
+        // 2fr/1fr via the 12-col model (col-8 / col-4). `.order-admin` scopes the design CSS.
         return GridLayoutField::create('OrderAdminMain', [$left, $right])
             ->enableFullWidth()
             ->setSeparator(false)
-            ->addExtraClass($wrapperClass)
+            ->addExtraClass('order-admin')
             ->setColumns(['OrderAdminLeft' => ['xs' => 8], 'OrderAdminRight' => ['xs' => 4]]);
     }
 
     /**
      * The side-by-side Shipping | Billing address row (nested 2-col grid, equal height), above Fulfilment.
      */
-    private function buildAddressRow(bool $mockup = false): GridLayoutField
+    private function buildAddressRow(): GridLayoutField
     {
         return GridLayoutField::create('OrderAdminAddresses', [
-            $this->addressPanel('OrderAdminShippingAddress', 'OrderShippingAddress', 'Shipping', $mockup),
-            $this->addressPanel('OrderAdminBillingAddress', 'OrderBillingAddress', 'Billing', $mockup),
+            $this->addressPanel('OrderAdminShippingAddress', 'Shipping'),
+            $this->addressPanel('OrderAdminBillingAddress', 'Billing'),
         ])->setSeparator(false)->setEqualHeight()->setColumns([
             'OrderAdminShippingAddress' => ['xs' => 6],
             'OrderAdminBillingAddress' => ['xs' => 6],
@@ -684,162 +669,88 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * Dev-only comparison aid: add a `Mockup` tab that renders a FROZEN snapshot of the order screen (the
-     * `Mockup\` template copies taken at the start of Phase 2), through the exact same cms-ui panels, CSS and
-     * icon webfont as the live Main tab, so switching Main <-> Mockup is a true pixel A/B. As each panel is
-     * converted to live data on the Main tab its frozen copy stays put, so the Mockup tab keeps showing the
-     * original design to compare against. Shown only in dev, and ships nothing to a client CMS. Remove this
-     * method (and the `templates/SilverShop/OrderAdmin/Mockup/` copies) once every panel is live.
-     *
-     * The frozen grid is rendered to HTML and dropped in as a {@link LiteralField} (its fields are never
-     * added to the form), and its id / name / for attributes are stripped so the inert copy cannot collide
-     * with the real grid's element ids or post phantom form values.
-     */
-    private function buildMockupTab(FieldList $fields): void
-    {
-        if (!Director::isDev()) {
-            return;
-        }
-
-        $html = (string) $this->buildMainGrid(true)->FieldHolder();
-        $html = preg_replace('/\s(?:id|name|for)="[^"]*"/i', '', $html) ?? $html;
-
-        $fields->addFieldToTab('Root.Mockup', LiteralField::create('OrderAdminMockup', $html));
-
-        $tab = $fields->fieldByName('Root.Mockup');
-        if ($tab instanceof Tab) {
-            $tab->setTitle($this->label('TAB_MOCKUP', 'Mockup'));
-        }
-    }
-
-    /**
      * Build one section card: a cms-ui {@link PanelField} (the `.ss-panel` card shell) whose flush body is
-     * a {@link LiteralField} rendering the section template (its own `.ss-panel__head` + body markup, so a
-     * panel can later be swapped to its functional form independently). An optional extra class carries the
-     * pinned-note callout variants.
-     *
-     * $done marks a panel whose body has been converted from the static port to live order data; it adds
-     * the `oa-done` hook that the dev-only `.oa-done` pill keys off (a tracking aid while Phase 2 is in
-     * progress, see the CSS). Flip it to true for each panel as it is taken live.
-     *
-     * $mockup renders the FROZEN snapshot of the template (the `Mockup\` namespace copy taken at the start
-     * of Phase 2) in place of the live `Includes\` one, for the dev Mockup comparison tab; the done pill is
-     * never drawn there (the mockup is the static reference, not the work surface).
+     * a {@link LiteralField} rendering the section template (its own `.ss-panel__head` + body markup). An
+     * optional extra class carries the pinned-note callout variants.
      */
-    private function panel(string $name, string $template, string $extraClass = '', bool $done = false, bool $mockup = false): PanelField
+    private function panel(string $name, string $template, string $extraClass = ''): PanelField
     {
-        $namespace = $mockup ? 'Mockup' : 'Includes';
-        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\' . $namespace . '\\' . $template);
+        $html = (string) $this->getOwner()->renderWith('SilverShop\\OrderAdmin\\Includes\\' . $template);
 
         // Distinct child name: PanelField already names its body composite "{name}Body".
         $panel = PanelField::create($name, [LiteralField::create($name . 'Content', $html)])->setFlush();
-
-        $classes = trim($extraClass . ($done && !$mockup ? ' oa-done' : ''));
-        if ($classes !== '') {
-            $panel->addExtraClass($classes);
+        if ($extraClass !== '') {
+            $panel->addExtraClass($extraClass);
         }
 
         return $panel;
     }
 
     /**
-     * Build a section card around a ready-made {@link FormField} body (a converted, self-rendering panel
-     * component), rather than a template string. $done adds the dev-only `.oa-done` live-marker.
+     * Build a section card around a ready-made {@link FormField} body (a self-rendering panel component).
      */
-    private function panelField(string $name, FormField $body, bool $done = false): PanelField
+    private function panelField(string $name, FormField $body): PanelField
     {
-        $panel = PanelField::create($name, [$body])->setFlush();
-        if ($done) {
-            $panel->addExtraClass('oa-done');
-        }
-
-        return $panel;
+        return PanelField::create($name, [$body])->setFlush();
     }
 
     /**
-     * The status-stepper card. LIVE it is the {@link OrderStatusStepperField} component (real status +
-     * lifecycle dates); in the frozen Mockup grid it stays the static `Mockup/OrderStatusStepper` template,
-     * so the dev A/B keeps comparing the live render against the approved static design.
+     * The status-stepper card: the {@link OrderStatusStepperField} component (real status +
+     * lifecycle dates).
      */
-    private function stepperPanel(bool $mockup): PanelField
+    private function stepperPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminStepper', 'OrderStatusStepper', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminStepper',
-            OrderStatusStepperField::create('OrderAdminStepperBody', $this->getOwner()),
-            true
+            OrderStatusStepperField::create('OrderAdminStepperBody', $this->getOwner())
         );
     }
 
     /**
-     * The line-items card. LIVE it is the {@link OrderLineItemsField} component (real items + modifiers +
-     * totals); in the frozen Mockup grid it stays the static `Mockup/OrderLineItems` template.
+     * The line-items card: the {@link OrderLineItemsField} component (real items + modifiers +
+     * totals).
      */
-    private function lineItemsPanel(bool $mockup): PanelField
+    private function lineItemsPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminLineItems', 'OrderLineItems', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminLineItems',
-            OrderLineItemsField::create('OrderAdminLineItemsBody', $this->getOwner()),
-            true
+            OrderLineItemsField::create('OrderAdminLineItemsBody', $this->getOwner())
         );
     }
 
     /**
-     * The payments card. LIVE it is the {@link OrderPaymentsField} component (real Payments() rows + status
-     * badges + the functional summary strip); in the frozen Mockup grid it stays the static `Mockup/OrderPayments`
-     * template.
+     * The payments card: the {@link OrderPaymentsField} component (real Payments() rows + status
+     * badges + the functional summary strip).
      */
-    private function paymentsPanel(bool $mockup): PanelField
+    private function paymentsPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminPayments', 'OrderPayments', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminPayments',
-            OrderPaymentsField::create('OrderAdminPaymentsBody', $this->getOwner()),
-            true
+            OrderPaymentsField::create('OrderAdminPaymentsBody', $this->getOwner())
         );
     }
 
     /**
-     * The customer card. LIVE it is the {@link OrderCustomerField} component (real member / email / phone +
-     * stats); in the frozen Mockup grid it stays the static `Mockup/OrderCustomer` template.
+     * The customer card: the {@link OrderCustomerField} component (real member / email / phone +
+     * stats).
      */
-    private function customerPanel(bool $mockup): PanelField
+    private function customerPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminCustomer', 'OrderCustomer', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminCustomer',
-            OrderCustomerField::create('OrderAdminCustomerBody', $this->getOwner()),
-            true
+            OrderCustomerField::create('OrderAdminCustomerBody', $this->getOwner())
         );
     }
 
     /**
-     * The checkout-note callout. LIVE it is the {@link OrderCheckoutNoteField} component (the customer's own
-     * `Order.Notes` remark); in the frozen Mockup grid it stays the static `Mockup/OrderCheckoutNote`.
+     * The checkout-note callout: the {@link OrderCheckoutNoteField} component (the customer's own
+     * `Order.Notes` remark).
      */
-    private function checkoutNotePanel(bool $mockup): PanelField
+    private function checkoutNotePanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminCheckoutNote', 'OrderCheckoutNote', 'oa-note oa-note--sticky', false, true);
-        }
-
         $panel = $this->panelField(
             'OrderAdminCheckoutNote',
-            OrderCheckoutNoteField::create('OrderAdminCheckoutNoteBody', $this->getOwner()),
-            true
+            OrderCheckoutNoteField::create('OrderAdminCheckoutNoteBody', $this->getOwner())
         );
         $panel->addExtraClass('oa-note oa-note--sticky');
 
@@ -847,19 +758,14 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * The fulfilment panel. LIVE it is the {@link OrderFulfilmentField} component (real Printed / Dispatched +
-     * shipping-labels state); in the frozen Mockup grid it stays the static `Mockup/OrderFulfilment`.
+     * The fulfilment panel: the {@link OrderFulfilmentField} component (real Printed / Dispatched +
+     * shipping-labels state).
      */
-    private function fulfilmentPanel(bool $mockup): PanelField
+    private function fulfilmentPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminFulfilment', 'OrderFulfilment', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminFulfilment',
-            OrderFulfilmentField::create('OrderAdminFulfilmentBody', $this->getOwner()),
-            true
+            OrderFulfilmentField::create('OrderAdminFulfilmentBody', $this->getOwner())
         );
     }
 
@@ -878,14 +784,13 @@ class OrderAdminExtension extends Extension
 
     /**
      * One pinned-note callout panel for a single pinned status-log entry (live), uniquely named by the log id
-     * so each pinned note stands as its own panel. Mockup keeps the single static `Mockup/OrderPinnedNote`.
+     * so each pinned note stands as its own panel.
      */
     private function pinnedNotePanelFor(OrderStatusLog $log): PanelField
     {
         $panel = $this->panelField(
             'OrderAdminPinnedNote' . (int) $log->ID,
-            OrderPinnedNoteField::create('OrderAdminPinnedNoteBody' . (int) $log->ID, $log),
-            true
+            OrderPinnedNoteField::create('OrderAdminPinnedNoteBody' . (int) $log->ID, $log)
         );
         $panel->addExtraClass('oa-note');
 
@@ -893,74 +798,53 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * The Order-actions panel. LIVE it is the {@link OrderActionsField} component (guided status transitions +
-     * manual override + module/refund links + cancel); in the frozen Mockup grid it stays the static
-     * `Mockup/OrderActions`.
+     * The Order-actions panel: the {@link OrderActionsField} component (guided status transitions +
+     * manual override + module/refund links + cancel).
      */
-    private function actionsPanel(bool $mockup): PanelField
+    private function actionsPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminActions', 'OrderActions', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminActions',
-            OrderActionsField::create('OrderAdminActionsBody', $this->getOwner()),
-            true
+            OrderActionsField::create('OrderAdminActionsBody', $this->getOwner())
         );
     }
 
     /**
-     * The activity panel. LIVE it is the {@link OrderActivityField} component (the order's real OrderStatusLog
-     * feed + note composer + per-entry pin); in the frozen Mockup grid it stays the static `Mockup/OrderActivity`.
+     * The activity panel: the {@link OrderActivityField} component (the order's real OrderStatusLog
+     * feed + note composer + per-entry pin).
      */
-    private function activityPanel(bool $mockup): PanelField
+    private function activityPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminActivity', 'OrderActivity', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminActivity',
-            OrderActivityField::create('OrderAdminActivityBody', $this->getOwner()),
-            true
+            OrderActivityField::create('OrderAdminActivityBody', $this->getOwner())
         );
     }
 
     /**
-     * The documents panel. LIVE it is the {@link OrderDocumentsField} component (real invoices / credit memos /
-     * shipping labels); in the frozen Mockup grid it stays the static `Mockup/OrderDocuments`.
+     * The documents panel: the {@link OrderDocumentsField} component (real invoices / credit memos /
+     * shipping labels).
      */
-    private function documentsPanel(bool $mockup): PanelField
+    private function documentsPanel(): PanelField
     {
-        if ($mockup) {
-            return $this->panel('OrderAdminDocuments', 'OrderDocuments', '', false, true);
-        }
-
         return $this->panelField(
             'OrderAdminDocuments',
-            OrderDocumentsField::create('OrderAdminDocumentsBody', $this->getOwner()),
-            true
+            OrderDocumentsField::create('OrderAdminDocumentsBody', $this->getOwner())
         );
     }
 
     /**
-     * A shipping or billing address card ($which = 'Shipping' | 'Billing'). LIVE it is the reusable
-     * {@link OrderAddressField} component; in the frozen Mockup grid it stays the static template.
+     * A shipping or billing address card ($which = 'Shipping' | 'Billing'): the reusable
+     * {@link OrderAddressField} component.
      */
-    private function addressPanel(string $name, string $template, string $which, bool $mockup): PanelField
+    private function addressPanel(string $name, string $which): PanelField
     {
-        if ($mockup) {
-            return $this->panel($name, $template, '', false, true);
-        }
-
         $address = OrderAddressField::create($name . 'Body', $this->getOwner(), $which);
 
         // The PanelField owns the head: icon + title on the left, the Edit action on the right. The address
         // field renders only the body. (Not flush: the address text wants the normal body padding.)
         $panel = PanelField::create($name, $address->getHeading(), [$address])
-            ->setIcon($address->getGlyph())
-            ->addExtraClass('oa-done');
+            ->setIcon($address->getGlyph());
 
         // The clone-on-write edit control (a routed HasOneButtonField, or null when read-only) goes into the
         // panel's reusable head actions slot: PanelHeaderField holds it as a real child (so the detail-form

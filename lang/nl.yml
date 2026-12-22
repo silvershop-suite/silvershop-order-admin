@@ -48,7 +48,6 @@ nl:
     OPEN: 'open'
     SETTLED: 'afgerekend'
     SETTLED_LABEL: 'Afgerekend'
-    TAB_MOCKUP: 'Mockup'
     TAB_PAYMENTS: 'Betalingen'
     PAY_COL_GATEWAY: 'Gateway'
     PAY_COL_REFERENCE: 'Referentie'
@@ -110,6 +109,7 @@ nl:
     BILLING: 'Factuuradres'
     ATTN: 'T.a.v. {name}'
     NONE: 'Geen adres bekend.'
+    EDIT: 'Wijzigen'
   'SilverShop\OrderAdmin\Form\OrderCustomerField':
     TITLE: 'Klant'
     OPEN_MEMBER: 'Lid openen'
@@ -199,6 +199,12 @@ nl:
     PACKING_SLIP: 'Pakbon'
     PRINTED: 'Afgedrukt'
     NOT_PRINTED: 'niet afgedrukt'
+    PICKUP_AT: 'Ophalen bij'
+    PICKUP_DAY: 'Afhaaldag'
+    DELIVERY_DAY: 'Bezorgdag'
+    PICKUP_AWAITING: 'Nog niet klaar'
+    PICKUP_READY: 'Klaar om op te halen'
+    PICKUP_COLLECTED: 'Opgehaald'
   'SilverShop\OrderAdmin\Form\OrderDocumentsField':
     VIEW: 'Document bekijken'
     TITLE: 'Documenten'

@@ -100,6 +100,7 @@
 .order-admin .oa-fact__val--empty { color: var(--ss-muted); }
 .order-admin .oa-fact__val--ok .ss-icon { color: var(--ss-badge-success); }
 .order-admin .oa-fact__sub { color: var(--ss-muted); font-size: .923em; line-height: 1.4; }
+.order-admin .oa-fact__val--block { display: block; line-height: 1.45; }
 .order-admin .oa-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); gap: .9em 1.4em; }
 
 /* ------------------------------------------------------------------ *
@@ -154,6 +155,8 @@
 .order-admin .oa-item__title a { color: inherit; }
 .order-admin .oa-item__sub { color: var(--ss-muted); font-size: .923em; }
 .order-admin .oa-item__sku { color: #7f8da3; font-size: .846em; letter-spacing: .02em; }
+.order-admin .oa-item__personal { list-style: none; margin: .25em 0 0; padding: 0; font-size: .923em; color: var(--ss-ink-strong); }
+.order-admin .oa-item__personal-label { color: var(--ss-muted); }
 .order-admin .oa-qty { display: inline-block; min-width: 1.9em; text-align: center; padding: 0 .4em; border: 1px solid var(--ss-panel-border); border-radius: 3px; background: #f7f9fb; }
 .order-admin .oa-table tfoot td { padding: .4em 1em; color: var(--ss-muted); border: 0; }
 .order-admin .oa-table tfoot tr:first-child td { padding-top: .85em; }
@@ -268,23 +271,3 @@
 .order-admin .oa-cancelled .ss-icon { margin-top: .15em; }
 .order-admin .oa-cancelled strong { font-weight: 600; }
 .order-admin .oa-cancelled a { color: inherit; text-decoration: underline; }
-
-/* ------------------------------------------------------------------ *
- * Dev-only progress aids — only shown when the outer grid carries `oa-dev` (Director::isDev()), so nothing
- * appears in a client CMS. `.oa-done` marks a panel whose body has been converted from the static v4 port
- * to live order data: a subtle corner pill, purely a tracking aid while Phase 2 is in progress. Delete this
- * whole block (and the Mockup tab) once every panel is live.
- * ------------------------------------------------------------------ */
-.order-admin.oa-dev .ss-panel.oa-done { position: relative; }
-/* Use ::before: cms-ui already claims `.ss-panel::after` for a visibility:hidden clearfix. */
-.order-admin.oa-dev .ss-panel.oa-done::before {
-    content: "live";
-    position: absolute; top: .5em; right: .5em; z-index: 3; pointer-events: none;
-    font-size: .64em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1;
-    padding: .3em .5em; border-radius: 2em;
-    color: var(--ss-badge-success); background: var(--ss-badge-success-bg);
-    border: 1px solid color-mix(in srgb, var(--ss-badge-success) 32%, transparent);
-}
-/* A panel carrying a live actions control (the address Edit button) is self-evidently live, and the corner pill
-   would sit on top of / poke out past that flush-right control — so drop the pill there, keep it elsewhere. */
-.order-admin.oa-dev .ss-panel.oa-done:has(.ss-panel__head--actions)::before { content: none; display: none; }

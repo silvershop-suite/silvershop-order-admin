@@ -1,6 +1,5 @@
 <%-- Line items (left rail), live from Order->Items() + Modifiers(). Component:
-     {@see SilverShop\OrderAdmin\Form\OrderLineItemsField}. Dynamic twin of Includes/OrderLineItems.ss (frozen
-     under Mockup/ for the dev A/B). The head is the field's own scope; the table is rendered with
+     {@see SilverShop\OrderAdmin\Form\OrderLineItemsField}.. The head is the field's own scope; the table is rendered with
      `<% with $Order %>` so it uses SilverShop's native item / modifier / totals accessors (correct currency
      + negative-amount formatting), mirroring core's OrderAdmin_Content_ItemLine + _SubTotals. --%>
 <div class="ss-panel__head">
@@ -33,6 +32,8 @@
                 <td>
                     <div class="oa-item__title"><% if $Link %><a href="$Link" target="_blank" rel="noopener">$TableTitle</a><% else %>$TableTitle<% end_if %></div>
                     <% if $SubTitle %><div class="oa-item__sub">$SubTitle</div><% end_if %>
+                    <%-- personal text (silvershop-suite/personalisation): what to make --%>
+                    <% if $IsPersonalised %><ul class="oa-item__personal"><% loop $PersonalisationSummary %><li><span class="oa-item__personal-label">$Label:</span> $Value</li><% end_loop %></ul><% end_if %>
                     <% if $Buyable.InternalItemID %><div class="oa-item__sku">SKU $Buyable.InternalItemID</div><% end_if %>
                 </td>
                 <td class="num">$UnitPrice.Nice</td>
