@@ -18,7 +18,7 @@
             <span class="badge ss-badge ss-badge--$OrderAdminPaymentToken"><i class="ss-icon ss-badge__icon ss-icon-$OrderAdminPaymentGlyph"></i>$OrderAdminPaymentLabel</span>
         </span>
         <span class="oa-kv-badge">
-            <span class="lbl"><%t SilverShop\OrderAdmin\Extension\OrderAdminExtension.FULFILMENT "Fulfilment" %></span>
+            <span class="lbl">$OrderAdminFulfilmentHeading</span>
             <span class="badge ss-badge ss-badge--$OrderAdminFulfilmentToken"><i class="ss-icon ss-badge__icon ss-icon-$OrderAdminFulfilmentGlyph"></i>$OrderAdminFulfilmentLabel</span>
         </span>
     </div>

@@ -68,6 +68,10 @@ it:
     STATUS_UNCHANGED: 'L''ordine è già “{status}”.'
     STATUS_SET: 'Stato impostato su “{status}”.'
     STATUS_VETOED: 'Il flusso degli ordini non consente di passare da “{from}” a “{to}”.'
+    PICKUP: 'Ritiro'
+    PICKUP_AWAITING: 'Non ancora pronto'
+    PICKUP_READY: 'Pronto per il ritiro'
+    PICKUP_COLLECTED: 'Ritirato'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Attività'
     COUNT: '{count} evento|{count} eventi'
@@ -214,7 +218,8 @@ it:
     TYPE_INVOICE: 'Fattura'
     TYPE_CREDIT_MEMO: 'Nota di credito'
     TYPE_LABEL: 'Etichetta di spedizione'
-    EMPTY: 'Nessun documento. Crea la fattura e l''etichetta da Azioni ordine.'
+    EMPTY: 'Ancora nessun documento.'
+    EMPTY_CREATE: 'Creali da Azioni ordine.'
   'SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider':
     MANAGE_ORDERS: 'Gestire gli ordini (cambi di stato, spedizione, indirizzi e note)'
     MANAGE_ORDERS_HELP: 'Consente di modificare lo stato di un ordine tramite le azioni rapide guidate.'

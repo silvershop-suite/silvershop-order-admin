@@ -68,6 +68,10 @@ nl:
     STATUS_UNCHANGED: 'De bestelling is al “{status}”.'
     STATUS_SET: 'Status ingesteld op “{status}”.'
     STATUS_VETOED: 'De orderworkflow staat niet toe om “{from}” te wijzigen in “{to}”.'
+    PICKUP: 'Afhalen'
+    PICKUP_AWAITING: 'Nog niet klaar'
+    PICKUP_READY: 'Klaar om op te halen'
+    PICKUP_COLLECTED: 'Opgehaald'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activiteit'
     COUNT: '{count} gebeurtenis|{count} gebeurtenissen'
@@ -214,7 +218,8 @@ nl:
     TYPE_INVOICE: 'Factuur'
     TYPE_CREDIT_MEMO: 'Creditnota'
     TYPE_LABEL: 'Verzendlabel'
-    EMPTY: 'Nog geen documenten. Maak de factuur en het verzendlabel aan via Orderacties.'
+    EMPTY: 'Nog geen documenten.'
+    EMPTY_CREATE: 'Maak ze aan via Orderacties.'
   'SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider':
     MANAGE_ORDERS: 'Bestellingen beheren (statuswijzigingen, verzending, adressen en notities)'
     MANAGE_ORDERS_HELP: 'Sta toe de status van een bestelling te wijzigen via de begeleide snelwijziging.'

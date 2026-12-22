@@ -68,6 +68,10 @@ fr:
     STATUS_UNCHANGED: 'La commande est déjà “{status}”.'
     STATUS_SET: 'Statut défini sur “{status}”.'
     STATUS_VETOED: 'Le workflow de commande n''autorise pas le passage de « {from} » à « {to} ».'
+    PICKUP: 'Retrait'
+    PICKUP_AWAITING: 'Pas encore prête'
+    PICKUP_READY: 'Prête à retirer'
+    PICKUP_COLLECTED: 'Retirée'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activité'
     COUNT: '{count} événement|{count} événements'
@@ -214,7 +218,8 @@ fr:
     TYPE_INVOICE: 'Facture'
     TYPE_CREDIT_MEMO: 'Avoir'
     TYPE_LABEL: 'Étiquette d''envoi'
-    EMPTY: 'Aucun document. Créez la facture et l''étiquette via Actions de commande.'
+    EMPTY: 'Pas encore de documents.'
+    EMPTY_CREATE: 'Créez-les via Actions de commande.'
   'SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider':
     MANAGE_ORDERS: 'Gérer les commandes (statuts, expédition, adresses et notes)'
     MANAGE_ORDERS_HELP: 'Autoriser la modification du statut d''une commande via les actions rapides guidées.'

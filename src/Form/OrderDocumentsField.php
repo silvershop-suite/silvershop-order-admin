@@ -119,6 +119,14 @@ class OrderDocumentsField extends FormField
         );
     }
 
+    /**
+     * Whether Order actions offers a document to create (an invoice, a shipping label), for the empty state.
+     */
+    public function getCanCreate(): bool
+    {
+        return OrderActionsField::create('OrderAdminActionsProbe', $this->order)->getDocumentLinks()->exists();
+    }
+
     public function getOrder(): Order
     {
         return $this->order;

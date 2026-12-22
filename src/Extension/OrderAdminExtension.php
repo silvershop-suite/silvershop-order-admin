@@ -597,24 +597,27 @@ class OrderAdminExtension extends Extension
      */
     private function buildMainGrid(): GridLayoutField
     {
-        $left = GridLayoutField::create('OrderAdminLeft', [
+        $leftChildren = [
             // FUNCTIONAL: real reference / dates / totals / paid / outstanding + derived status badges.
             $this->panel('OrderAdminSummary', 'OrderSummaryHeader'),
             $this->stepperPanel(),
             $this->lineItemsPanel(),
             $this->paymentsPanel(),
-            $this->buildAddressRow(),
-            $this->fulfilmentPanel(),
-            $this->activityPanel(),
-        ])->setSeparator(false)->setColumns([
-            'OrderAdminSummary' => ['xs' => 12],
-            'OrderAdminStepper' => ['xs' => 12],
-            'OrderAdminLineItems' => ['xs' => 12],
-            'OrderAdminPayments' => ['xs' => 12],
-            'OrderAdminAddresses' => ['xs' => 12],
-            'OrderAdminFulfilment' => ['xs' => 12],
-            'OrderAdminActivity' => ['xs' => 12],
-        ]);
+        ];
+        // A pickup order without addresses has no address row (the customer gave none).
+        $addresses = $this->buildAddressRow();
+        if ($addresses !== null) {
+            $leftChildren[] = $addresses;
+        }
+        $leftChildren[] = $this->fulfilmentPanel();
+        $leftChildren[] = $this->activityPanel();
+        $leftColumns = [];
+        foreach ($leftChildren as $child) {
+            $leftColumns[$child->getName()] = ['xs' => 12];
+        }
+        $left = GridLayoutField::create('OrderAdminLeft', $leftChildren)
+            ->setSeparator(false)
+            ->setColumns($leftColumns);
 
         // The right rail is a single full-width column; its children (including the per-note pinned panels,
         // whose names are dynamic) collect their span as they are added.
@@ -654,17 +657,45 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * The side-by-side Shipping | Billing address row (nested 2-col grid, equal height), above Fulfilment.
+     * The side-by-side Shipping | Billing address row (nested 2-col grid, equal height), above Fulfilment. A pickup
+     * order (click-and-collect) only shows the addresses it has, full width when it is one; none: no row.
      */
-    private function buildAddressRow(): GridLayoutField
+    private function buildAddressRow(): ?GridLayoutField
     {
-        return GridLayoutField::create('OrderAdminAddresses', [
-            $this->addressPanel('OrderAdminShippingAddress', 'Shipping'),
-            $this->addressPanel('OrderAdminBillingAddress', 'Billing'),
-        ])->setSeparator(false)->setEqualHeight()->setColumns([
-            'OrderAdminShippingAddress' => ['xs' => 6],
-            'OrderAdminBillingAddress' => ['xs' => 6],
-        ]);
+        $order = $this->getOwner();
+        $which = ['Shipping' => 'OrderAdminShippingAddress', 'Billing' => 'OrderAdminBillingAddress'];
+        if ($this->isPickupOrder()) {
+            $which = array_filter(
+                $which,
+                static fn (string $name, string $kind): bool => (int) $order->getField($kind . 'AddressID') > 0,
+                ARRAY_FILTER_USE_BOTH
+            );
+        }
+        if ($which === []) {
+            return null;
+        }
+
+        $panels = [];
+        $columns = [];
+        foreach ($which as $kind => $name) {
+            $panels[] = $this->addressPanel($name, $kind);
+            $columns[$name] = ['xs' => count($which) === 1 ? 12 : 6];
+        }
+
+        return GridLayoutField::create('OrderAdminAddresses', $panels)
+            ->setSeparator(false)
+            ->setEqualHeight()
+            ->setColumns($columns);
+    }
+
+    /**
+     * A click-and-collect order: collected at a store, not shipped.
+     */
+    private function isPickupOrder(): bool
+    {
+        $order = $this->getOwner();
+
+        return $order->hasMethod('IsPickup') && (bool) $order->IsPickup();
     }
 
     /**
@@ -1078,11 +1109,26 @@ class OrderAdminExtension extends Extension
     }
 
     /**
-     * Derived fulfilment state key from the lifecycle datetimes: "dispatched" | "printed" | "unfulfilled".
+     * The heading of the fulfilment badge in the summary: "Pickup" for a pickup order, else "Fulfilment".
+     */
+    public function OrderAdminFulfilmentHeading(): string
+    {
+        return $this->isPickupOrder()
+            ? $this->label('PICKUP', 'Pickup')
+            : $this->label('FULFILMENT', 'Fulfilment');
+    }
+
+    /**
+     * Derived fulfilment state key: for a pickup order "pickup-awaiting" | "pickup-ready" | "pickup-collected"
+     * (click-and-collect), else from the lifecycle datetimes "dispatched" | "printed" | "unfulfilled".
      */
     public function OrderAdminFulfilmentState(): string
     {
         $order = $this->getOwner();
+
+        if ($this->isPickupOrder() && $order->hasMethod('PickupFulfilmentState')) {
+            return 'pickup-' . $order->PickupFulfilmentState();
+        }
 
         if ($order->Dispatched) {
             return 'dispatched';
@@ -1099,6 +1145,9 @@ class OrderAdminExtension extends Extension
         return match ($this->OrderAdminFulfilmentState()) {
             'dispatched' => $this->label('FULFIL_DISPATCHED', 'Dispatched'),
             'printed' => $this->label('FULFIL_PRINTED', 'Printed'),
+            'pickup-collected' => $this->label('PICKUP_COLLECTED', 'Collected'),
+            'pickup-ready' => $this->label('PICKUP_READY', 'Ready for pickup'),
+            'pickup-awaiting' => $this->label('PICKUP_AWAITING', 'Not ready yet'),
             default => $this->label('FULFIL_UNFULFILLED', 'Unfulfilled'),
         };
     }
@@ -1106,8 +1155,8 @@ class OrderAdminExtension extends Extension
     public function OrderAdminFulfilmentClass(): string
     {
         return match ($this->OrderAdminFulfilmentState()) {
-            'dispatched' => 'complete',
-            'printed' => 'sent',
+            'dispatched', 'pickup-collected' => 'complete',
+            'printed', 'pickup-ready' => 'sent',
             default => 'neutral',
         };
     }
@@ -1118,8 +1167,8 @@ class OrderAdminExtension extends Extension
     public function OrderAdminFulfilmentToken(): string
     {
         return match ($this->OrderAdminFulfilmentState()) {
-            'dispatched' => 'success',
-            'printed' => 'info',
+            'dispatched', 'pickup-collected' => 'success',
+            'printed', 'pickup-ready' => 'info',
             default => 'neutral',
         };
     }
@@ -1132,6 +1181,8 @@ class OrderAdminExtension extends Extension
         return match ($this->OrderAdminFulfilmentState()) {
             'dispatched' => 'truck',
             'printed' => 'printer',
+            'pickup-collected' => 'check',
+            'pickup-ready', 'pickup-awaiting' => 'store',
             default => 'package',
         };
     }

@@ -28,6 +28,6 @@
         <% end_loop %>
     </ul>
     <% else %>
-    <div class="oa-empty"><%t SilverShop\OrderAdmin\Form\OrderDocumentsField.EMPTY "No documents yet. Create the invoice and the shipping label from Order actions." %></div>
+    <div class="oa-empty"><%t SilverShop\OrderAdmin\Form\OrderDocumentsField.EMPTY "No documents yet." %><% if $CanCreate %> <%t SilverShop\OrderAdmin\Form\OrderDocumentsField.EMPTY_CREATE "Create them from Order actions." %><% end_if %></div>
     <% end_if %>
 </div>

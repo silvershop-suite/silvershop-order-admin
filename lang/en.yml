@@ -68,6 +68,10 @@ en:
     STATUS_UNCHANGED: 'The order is already “{status}”.'
     STATUS_SET: 'Status set to “{status}”.'
     STATUS_VETOED: 'The order workflow does not allow changing “{from}” to “{to}”.'
+    PICKUP: 'Pickup'
+    PICKUP_AWAITING: 'Not ready yet'
+    PICKUP_READY: 'Ready for pickup'
+    PICKUP_COLLECTED: 'Collected'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Activity'
     COUNT: '{count} event|{count} events'
@@ -214,7 +218,8 @@ en:
     TYPE_INVOICE: 'Invoice'
     TYPE_CREDIT_MEMO: 'Credit memo'
     TYPE_LABEL: 'Shipping label'
-    EMPTY: 'No documents yet. Create the invoice and the shipping label from Order actions.'
+    EMPTY: 'No documents yet.'
+    EMPTY_CREATE: 'Create them from Order actions.'
   'SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider':
     MANAGE_ORDERS: 'Manage orders (status changes, fulfilment, addresses & notes)'
     MANAGE_ORDERS_HELP: 'Allow changing an order''s status via the guided quick-change actions.'

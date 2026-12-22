@@ -68,6 +68,10 @@ de:
     STATUS_UNCHANGED: 'Die Bestellung ist bereits “{status}”.'
     STATUS_SET: 'Status auf “{status}” gesetzt.'
     STATUS_VETOED: 'Der Bestell-Workflow erlaubt keine Änderung von „{from}“ zu „{to}“.'
+    PICKUP: 'Abholung'
+    PICKUP_AWAITING: 'Noch nicht bereit'
+    PICKUP_READY: 'Abholbereit'
+    PICKUP_COLLECTED: 'Abgeholt'
   'SilverShop\OrderAdmin\Form\OrderActivityField':
     TITLE: 'Aktivität'
     COUNT: '{count} Ereignis|{count} Ereignisse'
@@ -214,7 +218,8 @@ de:
     TYPE_INVOICE: 'Rechnung'
     TYPE_CREDIT_MEMO: 'Gutschrift'
     TYPE_LABEL: 'Versandlabel'
-    EMPTY: 'Noch keine Dokumente. Rechnung und Versandlabel unter Bestellaktionen erstellen.'
+    EMPTY: 'Noch keine Dokumente.'
+    EMPTY_CREATE: 'Über Bestellaktionen erstellen.'
   'SilverShop\OrderAdmin\Security\OrderAdminPermissionProvider':
     MANAGE_ORDERS: 'Bestellungen verwalten (Statusänderungen, Versand, Adressen & Notizen)'
     MANAGE_ORDERS_HELP: 'Erlaubt das Ändern des Bestellstatus über die geführten Schnellaktionen.'

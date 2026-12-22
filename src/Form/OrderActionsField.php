@@ -129,7 +129,9 @@ class OrderActionsField extends FormField
                 'Documents_set'
             ));
         }
-        if ($this->hasRelation('ShippingLabels')) {
+        // A pickup order (click-and-collect) is collected at a store: no shipping label.
+        $pickup = $this->order->hasMethod('IsPickup') && (bool) $this->order->IsPickup();
+        if ($this->hasRelation('ShippingLabels') && !$pickup) {
             $rows->push($this->linkRow(
                 _t(self::class . '.LABEL', 'Create shipping label'),
                 _t(self::class . '.LABEL_SUB', 'in the Documents tab'),
