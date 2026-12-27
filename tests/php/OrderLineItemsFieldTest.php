@@ -16,7 +16,7 @@ class OrderLineItemsFieldTest extends SapphireTest
     protected static $extra_dataobjects = [TestOrderItem::class];
 
     protected static $required_extensions = [
-        OrderItem::class => [StubPersonalisationExtension::class],
+        OrderItem::class => [StubPersonalisationExtension::class, StubLineDetailsExtension::class],
     ];
 
     /**
@@ -36,6 +36,25 @@ class OrderLineItemsFieldTest extends SapphireTest
         $this->assertStringContainsString('oa-item__personal', $html);
         $this->assertStringContainsString('Opschrift:', $html);
         $this->assertStringContainsString('Voor &lt;oma&gt;', $html);
+    }
+
+    /**
+     * Rows another module adds under a line (updateOrderAdminLineDetails) show there too. Escaped.
+     */
+    public function testRowsOfOtherModulesShowUnderTheLine(): void
+    {
+        $order = $this->makeOrder('Processing');
+        $item = TestOrderItem::create();
+        $item->OrderID = $order->ID;
+        $item->UnitPrice = 45;
+        $item->Quantity = 1;
+        $item->write();
+
+        $html = (string) OrderLineItemsField::create('L', $order)->Field();
+
+        $this->assertStringContainsString('oa-item__details', $html);
+        $this->assertStringContainsString('Attendee 1:', $html);
+        $this->assertStringContainsString('Anna &lt;anna@example.com&gt;', $html);
     }
 
     public function testCountLabelAndPlacedBadge(): void

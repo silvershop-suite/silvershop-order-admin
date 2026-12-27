@@ -55,6 +55,17 @@ The screen is built after `silvershop-suite/invoicing`, `silvershop-suite/ledger
 (see `_config/config.yml`), so the tabs it groups already exist. It only reads what the other modules offer on the order
 (`IsPickup()`, `PickupLocationSummary()`, `SelectedWindowSummary()`, `PersonalisationSummary()`, ...) and never changes it.
 
+A module can put rows under a line, as label and value, with an `OrderItem` extension method:
+
+```php
+public function updateOrderAdminLineDetails(ArrayList $details): void
+{
+    $details->push(ArrayData::create(['Label' => 'Attendee 1', 'Value' => 'Anna Jansen']));
+}
+```
+
+`silvershop-suite/courses` (1.1.0+) does this with the attendees of a booking. The values are escaped.
+
 ## Templates
 
 Each panel is a template under `templates/SilverShop/OrderAdmin/` (`Form/` for the panels, `Includes/` for the summary).

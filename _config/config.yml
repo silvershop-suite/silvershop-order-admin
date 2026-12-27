@@ -16,6 +16,11 @@ SilverShop\Model\OrderStatusLog:
   extensions:
     - SilverShop\OrderAdmin\Extension\OrderStatusLogExtension
 
+# Rows other modules put under a line on the order screen (updateOrderAdminLineDetails).
+SilverShop\Model\OrderItem:
+  extensions:
+    - SilverShop\OrderAdmin\Extension\OrderItemLineDetailsExtension
+
 SilverStripe\Admin\LeftAndMain:
   extensions:
     - SilverShop\OrderAdmin\Extension\OrderAdminLeftAndMainExtension

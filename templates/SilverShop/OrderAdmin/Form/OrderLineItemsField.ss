@@ -34,6 +34,8 @@
                     <% if $SubTitle %><div class="oa-item__sub">$SubTitle</div><% end_if %>
                     <%-- personal text (silvershop-suite/personalisation): what to make --%>
                     <% if $IsPersonalised %><ul class="oa-item__personal"><% loop $PersonalisationSummary %><li><span class="oa-item__personal-label">$Label:</span> $Value</li><% end_loop %></ul><% end_if %>
+                    <%-- rows other modules add (updateOrderAdminLineDetails), such as the attendees of a booking --%>
+                    <% if $OrderAdminLineDetails %><ul class="oa-item__personal oa-item__details"><% loop $OrderAdminLineDetails %><li><span class="oa-item__personal-label">$Label:</span> $Value</li><% end_loop %></ul><% end_if %>
                     <% if $Buyable.InternalItemID %><div class="oa-item__sku">SKU $Buyable.InternalItemID</div><% end_if %>
                 </td>
                 <td class="num">$UnitPrice.Nice</td>
